@@ -40,7 +40,7 @@ const MISS_REVERIFY = 3;      // after this many missed frames, drop the name an
 const SIZE_JUMP = 2.0;        // area ratio beyond this → treat as a different face (e.g. adult vs child)
 
 // Floors: even if a saved slider is looser, do not accept a weaker match.
-export const THR_FLOOR = 0.45;
+export const THR_FLOOR = 0.50;
 export const MARGIN_FLOOR = 0.08;
 export const IDENT_MIN_PX = 56;     // smaller faces (children, far away) stay «?»
 export const IDENT_MIN_SCORE = 0.65;

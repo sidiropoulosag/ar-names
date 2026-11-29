@@ -2,7 +2,7 @@
 
 [English below](#english)
 
-**Έκδοση εφαρμογής:** v48 · **Άνοιγμα:** https://sidiropoulosag.github.io/ar-names/
+**Έκδοση εφαρμογής:** v49 · **Άνοιγμα:** https://sidiropoulosag.github.io/ar-names/
 
 Το **Noera** είναι εφαρμογή στο κινητό (PWA) που ανοίγει την κάμερα και, όταν αναγνωρίσει κάποιον που έχει καταχωριστεί, δείχνει το **όνομά του με τρισδιάστατα γράμματα** πάνω από το κεφάλι του — και μπορεί να δείχνει μήνυμα, αστείο 3D αντικείμενο ή φίλτρο. Δουλεύει για **πολλά πρόσωπα μαζί** στην οθόνη (έως 12).
 
@@ -202,6 +202,8 @@
 
 Από την **v25** και μετά ο κώδικας της εφαρμογής φορτώνεται **network-first**: στο **πρώτο άνοιγμα** μετά από δημοσίευση παίρνεις τη νέα έκδοση (χωρίς διπλό άνοιγμα). Αν η σελίδα μείνει ανοιχτή ενώ βγαίνει νέα έκδοση, γίνεται ήσυχη ανανέωση όταν δεν σε διακόπτει (ή εμφανίζεται μικρή μπάρα «Νέα έκδοση»). **Offline** χρησιμοποιείται η τελευταία έκδοση που έχει αποθηκευτεί στην προσωρινή μνήμη (service worker).
 
+**v49:** αυστηρότερη αναγνώριση (κατώφλι 0,50, περιθώριο 0,08). Σε μεγάλο τεστ με άγνωστα πρόσωπα, έτσι αποφεύγεται λάθος όνομα χωρίς να χάνεται η αναγνώριση των μελών.
+
 **v48:** αφαιρέθηκε η παρακολούθηση κεφαλιού/ώμων της v47 — σε δοκιμή με πολλούς ανθρώπους έδειχνε κάποιες φορές λάθος όνομα (π.χ. σε άτομο εκτός ομάδας, ακόμα και σε παιδί). Το όνομα φαίνεται μόνο όσο ανιχνεύεται και επαληθεύεται το πρόσωπο. Η αναγνώριση είναι αυστηρότερη: άγνωστο, μικρό ή αβέβαιο πρόσωπο δείχνει «?», ποτέ το όνομα άλλου μέλους.
 
 **v47:** δοκιμάστηκε κλείδωμα του ονόματος στο άτομο όταν γυρίζει το κεφάλι· αφαιρέθηκε στην v48 γιατί μπορούσε να μεταφέρει λάθος όνομα.
@@ -276,7 +278,7 @@
 <a id="english"></a>
 # Noera — 3D name labels above recognised faces
 
-**App version:** v48 · **Open:** https://sidiropoulosag.github.io/ar-names/
+**App version:** v49 · **Open:** https://sidiropoulosag.github.io/ar-names/
 
 **Noera** is a phone PWA: point the camera at people who enrolled, and their **name appears as 3D lettering** above their head (optional message, 3D object, or funny filter). Up to **12 faces** at once.
 
@@ -468,6 +470,8 @@ The family administrator runs the server (the `ar-names-pc` package, version **0
 ## Updates
 
 From **v25** onward, app code is **network-first**: you get a new published version on the **first open** (no double open). If the page stays open during a publish, it reloads when safe or shows a small update bar. **Offline** uses the last cached version.
+
+**v49:** stricter recognition (threshold 0.50, margin 0.08). In a large test with unknown faces this avoided a wrong name without losing members’ own recognition.
 
 **v48:** the v47 head-and-shoulders follow was removed — in a real group it sometimes put the wrong name on someone who was not enrolled (including a child). A name is shown only while the face is detected and verified. Matching is stricter: an unknown, small, or uncertain face shows “?”, never another member’s name.
 

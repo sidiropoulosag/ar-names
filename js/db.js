@@ -56,13 +56,13 @@ export async function importJSON(text) {
 }
 
 const SKEY = 'ar-names-settings';
-export const defaults = { threshold: 0.45, margin: 0.08, showUnknown: true, maxFaces: 12, range: 512, sound: true };
+export const defaults = { threshold: 0.50, margin: 0.08, showUnknown: true, maxFaces: 12, range: 512, sound: true };
 export function loadSettings() {
   try {
     const s = { ...defaults, ...JSON.parse(localStorage.getItem(SKEY) || '{}') };
     delete s.showStats;   // v14: the «ταχύτητα (ms / fps)» option was removed; ignore it in old saved settings
     // v48: never looser than the new floors (wrong name is worse than no name)
-    if (s.threshold < 0.45) s.threshold = 0.45;
+    if (s.threshold < 0.50) s.threshold = 0.50;
     if (s.margin < 0.08) s.margin = 0.08;
     return s;
   } catch { return { ...defaults }; }

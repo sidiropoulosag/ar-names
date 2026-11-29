@@ -1,7 +1,7 @@
 import { Detector } from './detector.js';
 import { Embedder } from './embedder.js';
 import { Labels3D } from './labels3d.js';
-import { Gallery, Tracker } from './tracker.js';
+import { Gallery, Tracker, identQuality, THR_FLOOR, clearIdentity } from './tracker.js';
 import * as db from './db.js';
 import * as server from './server.js';
 import { ChimeRounds, unlockAudio, resumeAudio, audioState, chimeStats, playShutter, playPing, playChime } from './chime.js';
@@ -324,7 +324,7 @@ async function loop() {
   stats.det = ema(stats.det, dt); stats.detSamples.push(dt); if (stats.detSamples.length > 600) stats.detSamples.shift();
   if (stats.lastT) stats.fps = ema(stats.fps, 1000 / (now - stats.lastT));
   stats.lastT = now; stats.frames++;
-  const tracks = tracker.update(res, vw, vh, frameCanvas, now);
+  const tracks = tracker.update(res, vw, vh);
   stats.faces = res.faces.length;
 
   if (mode === 'scan') {
@@ -981,7 +981,7 @@ if ('serviceWorker' in navigator && !self.crossOriginIsolated) {
 // service worker announces itself; the page reloads by itself only when that cannot disturb anyone
 // (hidden, or just opened before the camera runs), otherwise it shows a small banner and reloads
 // the next time the app comes back to the foreground. Never during enrollment or while typing.
-const APP_VERSION = 'v47';   // keep in sync with CACHE in sw.js
+const APP_VERSION = 'v48';   // keep in sync with CACHE in sw.js
 
 // v40: decorative avatar images are webp, with a PNG fallback if the file fails to load
 document.querySelectorAll('img[data-png]').forEach((img) => {
@@ -1174,6 +1174,16 @@ function srvOrder(tracks, vw, vh, now) {
     .map((x) => x.t);
 }
 
+function applyServerKnown(t, f) {
+  const v = viewOf(f.display || { mode: 'message', text: f.message || '' });
+  t.srvMiss = 0; t.srvUnknownAt = 0; t.srv = true; t.label = f.name; t.personId = f.person_id; t.sim = f.similarity;
+  t.objectId = v.objectId; t.filterId = v.filterId || ''; t.message = v.text; t.showName = v.showName; t.sizes = v.sizes; t.style = v.style;
+  t.isSelf = !!f.is_self; t.acceptsPings = f.accepts_pings !== false;   // 0.6.0 (older servers: no pings cap anyway)
+  if (v34) v34.applyRecognize(t, f);
+  if (t.personId && !t.isSelf) maybeFirstMeet(t.personId, t.label);
+  if (!t.recognisedAt) t.recognisedAt = performance.now();
+  t._pendId = null; t._pendHits = 0;
+}
 async function serverStep(tracks, vw, vh, now) {
   if (srv.inflight || now - srv.last < srvInterval()) return;
   if (srv.offline && now < srv.retryAt) return;
@@ -1206,16 +1216,24 @@ async function serverStep(tracks, vw, vh, now) {
         if (!t.recognisedAt) t.recognisedAt = performance.now();
       } else if (f.status === 'known') {
         // 0.4.0: 'display.items' (1-2 of name/message1/message2/object3d) + sizes; 0.10.1/combo3: up to 3; 0.3.0: one 'display.mode'; older: 'message'
-        const v = viewOf(f.display || { mode: 'message', text: f.message || '' });
-        t.srvMiss = 0; t.srvUnknownAt = 0; t.srv = true; t.label = f.name; t.personId = f.person_id; t.sim = f.similarity;
-        t.objectId = v.objectId; t.filterId = v.filterId || ''; t.message = v.text; t.showName = v.showName; t.sizes = v.sizes; t.style = v.style;
-        t.isSelf = !!f.is_self; t.acceptsPings = f.accepts_pings !== false;   // 0.6.0 (older servers: no pings cap anyway)
-        if (v34) v34.applyRecognize(t, f);
-        if (t.personId && !t.isSelf) maybeFirstMeet(t.personId, t.label);
-        if (!t.recognisedAt) t.recognisedAt = performance.now();
+        // v48: never show a name on a small/low-quality face, or on a single server hit.
+        const weak = !identQuality(t) || (f.similarity != null && f.similarity < THR_FLOOR);
+        if (weak) {
+          t._pendId = null; t._pendHits = 0;
+          t.srvMiss = (t.srvMiss || 0) + 1; t.srvUnknownAt = performance.now();
+          if (t.srv && t.srvMiss >= 2) clearIdentity(t);
+        } else if (t.personId && t.personId === f.person_id && t.label) {
+          applyServerKnown(t, f);
+        } else if (t._pendId === f.person_id && (t._pendHits || 0) >= 1) {
+          applyServerKnown(t, f);
+        } else {
+          if (t.label && t.personId !== f.person_id) clearIdentity(t);
+          t._pendId = f.person_id; t._pendHits = 1;
+        }
       } else {
+        t._pendId = null; t._pendHits = 0;
         t.srvMiss = (t.srvMiss || 0) + 1; t.srvUnknownAt = performance.now();
-        if (t.srv && t.srvMiss >= 2) { t.srv = false; t.label = null; t.message = ''; t.objectId = ''; t.personId = null; t.isSelf = false; t.showName = true; t.sizes = null; t.style = null; }
+        if (t.srv && t.srvMiss >= 2) clearIdentity(t);
       }
     }
   }).catch((e) => {
@@ -1275,7 +1293,6 @@ function renderBubbles() {
       // rather than falling over the face.
       const pad = 64, h = el.offsetHeight || 24;
       const y = Math.max(top, pad + h);
-      el.style.opacity = rec.labelAlpha == null ? '1' : String(rec.labelAlpha);
       el.style.transform = `translate(${rec.sx}px, ${y}px) translate(-50%, -100%)`;
     }
   }

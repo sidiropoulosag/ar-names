@@ -490,3 +490,13 @@ body.gate-on #iosHint,body.gate-on #updBar{display:none!important}
 .gate-links>button{flex:0 1 auto}
 .gate-card a{color:#8cc8ff}
 @media (max-height:700px){.gate-art{height:min(18dvh,130px)}.gate-card h1{font-size:26px}.gate-lead{font-size:16px}}
+
+/* v50: «Κοντινά μέλη» — small badge, bottom-left corner (the shutter is centre, «Νέο άτομο» right) */
+.near-badge{position:fixed;left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 28px);z-index:5;
+  background:rgba(13,27,42,.72);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:7px 12px;font-size:14px;line-height:1.2;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);min-height:36px;gap:4px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.near-badge:active{transform:scale(.96)}
+.near-badge:focus-visible{outline:2px solid #64b5f6;outline-offset:2px}
+#start:not(.hidden) ~ #nearBadge{z-index:21}   /* also visible over the start card; a tap there opens the camera */
+body.a11y-contrast .near-badge{background:#111;border:2px solid #fff}
+@media (max-width:420px){.near-badge{font-size:13px;padding:6px 10px}}

@@ -2,7 +2,7 @@
 
 [English below](#english)
 
-**Έκδοση εφαρμογής:** v49 · **Άνοιγμα:** https://sidiropoulosag.github.io/ar-names/
+**Έκδοση εφαρμογής:** v50 · **Άνοιγμα:** https://sidiropoulosag.github.io/ar-names/
 
 Το **Noera** είναι εφαρμογή στο κινητό (PWA) που ανοίγει την κάμερα και, όταν αναγνωρίσει κάποιον που έχει καταχωριστεί, δείχνει το **όνομά του με τρισδιάστατα γράμματα** πάνω από το κεφάλι του — και μπορεί να δείχνει μήνυμα, αστείο 3D αντικείμενο ή φίλτρο. Δουλεύει για **πολλά πρόσωπα μαζί** στην οθόνη (έως 12).
 
@@ -202,6 +202,8 @@
 
 Από την **v25** και μετά ο κώδικας της εφαρμογής φορτώνεται **network-first**: στο **πρώτο άνοιγμα** μετά από δημοσίευση παίρνεις τη νέα έκδοση (χωρίς διπλό άνοιγμα). Αν η σελίδα μείνει ανοιχτή ενώ βγαίνει νέα έκδοση, γίνεται ήσυχη ανανέωση όταν δεν σε διακόπτει (ή εμφανίζεται μικρή μπάρα «Νέα έκδοση»). **Offline** χρησιμοποιείται η τελευταία έκδοση που έχει αποθηκευτεί στην προσωρινή μνήμη (service worker).
 
+**v50:** νέο, προαιρετικό **«Κοντινά μέλη»** (απαιτεί server 0.11.0): Ρυθμίσεις → Κοντινά μέλη → «Μοιράζομαι ότι είμαι κοντά». Κάτω αριστερά στην κάμερα φαίνεται ένα μικρό «📍 3 κοντά» με το πόσα **άλλα** μέλη που το έχουν ανοίξει είναι σε ~200 μ. Μόνο αριθμός: ποτέ ονόματα, χάρτης, απόσταση ή συντεταγμένες. Κλειστό από μόνο του· η τοποθεσία ζητείται μόνο όταν το ανοίξεις, στέλνεται μόνο όσο η εφαρμογή είναι ανοιχτή (κάθε ~1 λεπτό), κρατιέται στον server μόνο στη μνήμη, κατά προσέγγιση, για το πολύ 10 λεπτά και σβήνεται αμέσως όταν το κλείσεις. Πάτημα στο σήμα: στην αρχική κάρτα ανοίγει την κάμερα. Νέο αρχείο `js/nearby.js`.
+
 **v49:** αυστηρότερη αναγνώριση (κατώφλι 0,50, περιθώριο 0,08). Σε μεγάλο τεστ με άγνωστα πρόσωπα, έτσι αποφεύγεται λάθος όνομα χωρίς να χάνεται η αναγνώριση των μελών.
 
 **v48:** αφαιρέθηκε η παρακολούθηση κεφαλιού/ώμων της v47 — σε δοκιμή με πολλούς ανθρώπους έδειχνε κάποιες φορές λάθος όνομα (π.χ. σε άτομο εκτός ομάδας, ακόμα και σε παιδί). Το όνομα φαίνεται μόνο όσο ανιχνεύεται και επαληθεύεται το πρόσωπο. Η αναγνώριση είναι αυστηρότερη: άγνωστο, μικρό ή αβέβαιο πρόσωπο δείχνει «?», ποτέ το όνομα άλλου μέλους.
@@ -278,7 +280,7 @@
 <a id="english"></a>
 # Noera — 3D name labels above recognised faces
 
-**App version:** v49 · **Open:** https://sidiropoulosag.github.io/ar-names/
+**App version:** v50 · **Open:** https://sidiropoulosag.github.io/ar-names/
 
 **Noera** is a phone PWA: point the camera at people who enrolled, and their **name appears as 3D lettering** above their head (optional message, 3D object, or funny filter). Up to **12 faces** at once.
 
@@ -470,6 +472,8 @@ The family administrator runs the server (the `ar-names-pc` package, version **0
 ## Updates
 
 From **v25** onward, app code is **network-first**: you get a new published version on the **first open** (no double open). If the page stays open during a publish, it reloads when safe or shows a small update bar. **Offline** uses the last cached version.
+
+**v50:** new, optional **“Nearby members”** (needs server 0.11.0): Settings → Nearby members → “I share that I am nearby”. A small “📍 3 nearby” badge at the bottom left of the camera shows how many **other** members who turned it on are within ~200 m. A number only: never names, a map, distance or coordinates. Off by default; location is requested only when you turn it on, sent only while the app is open (about every minute), kept on the server in memory only, roughly, for 10 minutes at most, and deleted at once when you turn it off. Tapping the badge on the start card opens the camera. New file `js/nearby.js`.
 
 **v49:** stricter recognition (threshold 0.50, margin 0.08). In a large test with unknown faces this avoided a wrong name without losing members’ own recognition.
 

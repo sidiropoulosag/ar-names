@@ -16,7 +16,9 @@ import { initV34 } from './v34.js';
 import { initAccount } from './account.js';
 import { initOnboard } from './onboard.js';
 import { createGate } from './gate.js';
+import { initNearby } from './nearby.js';
 let v34 = null;
+let nearby = null;   // v50: «Κοντινά μέλη» (js/nearby.js)
 let onboard = null;   // v38 guided first-time setup (js/onboard.js)
 let account = null;   // v37 «Λογαριασμός» (js/account.js)
 let gate = null;      // v44 sign-in screen at the very start (js/gate.js)
@@ -137,6 +139,7 @@ let srvHealth = null;   // v32: last /health answer (enroll_mode, consent_versio
 function noteHealth(h) {
   caps = { version: h.version || '', features: new Set(h.features || []) }; srvHealth = h;
   try { syncMenu(); if (account) account.render(); } catch (_) {}   // v37: the «Λογαριασμός» row / buttons
+  if (nearby) { try { nearby.sync(); } catch (_) {} }   // v50: the server's features are known now -> resume sharing if it was on
   return h;
 }
 const hasCap = (f) => !!(caps && caps.features.has(f));
@@ -573,7 +576,7 @@ window.__ar.lookPv = { get on() { return lookPv.on; }, stats: lookStats, snapsho
 // ---------- v29: Settings = main menu + sub-pages ----------
 // Rows show only when their page has something to show (profile: a server is set; who / messages: my server
 // profile and a server that supports them). «‹ Πίσω» (or Esc) returns to the menu; ✕ closes as before.
-const SET_PAGES = ['main', 'people', 'profile', 'account', 'look', 'who', 'pings', 'events', 'ach', 'lang', 'privacy', 'adv', 'safety', 'a11y'];
+const SET_PAGES = ['main', 'people', 'profile', 'account', 'look', 'who', 'pings', 'near', 'events', 'ach', 'lang', 'privacy', 'adv', 'safety', 'a11y'];
 let setPage = 'main';
 function pageAvailable(pg) {
   const me = !$('srvMe').classList.contains('hidden');
@@ -581,6 +584,7 @@ function pageAvailable(pg) {
   if (pg === 'account') return !!(account && account.available());   // v37: only when the server has sign-in set up
   if (pg === 'who') return me && (!$('srvPrivBox').classList.contains('hidden') || !$('srvVisBox').classList.contains('hidden'));
   if (pg === 'pings') return me && !$('pingBox').classList.contains('hidden');
+  if (pg === 'near') return !!(cfg.url && cfg.token && hasCap('nearby'));   // v50
   if (pg === 'help' || pg === 'tutorial') return true;   // sheets opened from the menu
   if (pg === 'events') return !!(cfg.url && cfg.token && (hasCap('events') || hasCap('groups')));
   if (pg === 'safety') return true;   // page itself explains when a 0.9.0 server is needed
@@ -618,6 +622,7 @@ function setGo(pg) {
   if (pg === 'events') try { refreshEvents(); } catch (_) {}
   if (pg === 'safety' && v34) try { v34.refreshSafety(); } catch (_) {}
   if (pg === 'pings' && v34) try { v34.refreshWaiting(); } catch (_) {}
+  if (pg === 'near' && nearby) try { nearby.sync(); } catch (_) {}
   if (pg === 'a11y' && v34) try { v34.applyA11y(); v34.syncV34Ui(); } catch (_) {}
 }
 for (const r of document.querySelectorAll('#people .srow')) r.onclick = () => {
@@ -981,7 +986,7 @@ if ('serviceWorker' in navigator && !self.crossOriginIsolated) {
 // service worker announces itself; the page reloads by itself only when that cannot disturb anyone
 // (hidden, or just opened before the camera runs), otherwise it shows a small banner and reloads
 // the next time the app comes back to the foreground. Never during enrollment or while typing.
-const APP_VERSION = 'v49';   // keep in sync with CACHE in sw.js
+const APP_VERSION = 'v50';   // keep in sync with CACHE in sw.js
 
 // v40: decorative avatar images are webp, with a PNG fallback if the file fails to load
 document.querySelectorAll('img[data-png]').forEach((img) => {
@@ -1797,6 +1802,7 @@ async function refreshServer(verbose = false) {
     for (const el of document.querySelectorAll('#people .pings-only')) el.classList.toggle('hidden', !hasCap('pings'));
     if (hasCap('pings')) { ping.accept = me.accept_pings !== false; $('srvPings').checked = ping.accept; }
     if (v34) { try { v34.fillEmergency(me); v34.syncV34Ui(); } catch (_) {} }
+    if (nearby) { try { nearby.sync(); } catch (_) {} }   // v50
     try { maybeJoinEventCode(); } catch (_) {}
     $('srvDispOld').classList.toggle('hidden', dispMulti);
     $('srvDispOld').dataset.i18n = disp ? 'srv.old04Combo' : 'srv.old04'; $('srvDispOld').textContent = tr($('srvDispOld').dataset.i18n);
@@ -2417,7 +2423,7 @@ function renderAch() {
 }
 
 // help sheet
-const HELP_CATS = ['photo', 'account', 'names', 'greet', 'events', 'invite', 'privacy', 'report', 'ach', 'filt', 'lang', 'install', 'safety', 'emergency', 'waiting', 'a11y', 'tutorial'];
+const HELP_CATS = ['photo', 'account', 'names', 'greet', 'events', 'invite', 'privacy', 'report', 'ach', 'filt', 'lang', 'install', 'safety', 'emergency', 'waiting', 'a11y', 'near', 'tutorial'];
 const HELP_FAQ = ['see', 'phone', 'cam', 'del', 'greet', 'lost', 'update'];
 function buildHelp(q) {
   const qq = (q || '').trim().toLowerCase();
@@ -2633,6 +2639,16 @@ v34 = initV34({
   openSafetyEnroll: (id, name) => openEnrollNow(null, { safetyId: id, name }),
 });
 window.__ar.v34 = v34;
+// v50: «Κοντινά μέλη» — a tap on the badge opens the camera (start card) or just says where to look (camera already open)
+nearby = initNearby({
+  $, api, cfg, hasCap, serverOn, tr, toast,
+  onBadgeTap: () => {
+    if (!$('start').classList.contains('hidden')) { const b = $('btnStart'); if (!b.disabled) b.click(); else toast(tr('near.wait')); }
+    else toast(tr('near.tap'));
+  },
+});
+window.__ar.nearby = nearby;
+try { nearby.sync(); } catch (_) {}
 function closePingExtras() { /* wired below */ }
 if ($('pingWait')) $('pingWait').onclick = () => { const t = ping.target; if (t && v34) { closePing(); v34.openWaitForm(t.personId, t.name); } };
 if ($('pingMet')) $('pingMet').onclick = () => { const t = ping.target; if (t && v34) { closePing(); v34.openMetNote(t.personId, t.name); } };

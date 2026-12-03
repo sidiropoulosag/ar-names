@@ -95,6 +95,9 @@
   </div>
 </div>
 
+<!-- v50: «Κοντινά μέλη» — small badge, only a number (js/nearby.js); shown over the start card too so a tap can open the camera -->
+<button id="nearBadge" type="button" class="near-badge hidden"><span aria-hidden="true">📍</span> <span id="nearTxt"></span></button>
+
 <!-- v44: sign-in screen at the very start (js/gate.js): Google = main, email code = alternative -->
 <div id="gate" class="sheet center hidden" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="card gate-card">
@@ -193,6 +196,7 @@
       <button type="button" class="srow" data-go="look"><span class="sico" aria-hidden="true">🎨</span><span class="stxt"><b data-i18n="m.look">Εμφάνιση και ήχος</b><small data-i18n="m.lookSub">Γράμματα, 3D αντικείμενο, ήχος</small></span><span class="schev" aria-hidden="true">›</span></button>
       <button type="button" class="srow" data-go="who"><span class="sico" aria-hidden="true">👁️</span><span class="stxt"><b data-i18n="m.who">Ποιος με βλέπει</b><small data-i18n="m.whoSub">Όλοι ή μόνο οι ομάδες μου</small></span><span class="schev" aria-hidden="true">›</span></button>
       <button type="button" class="srow" data-go="pings"><span class="sico" aria-hidden="true">💌</span><span class="stxt"><b data-i18n="m.pings">Μηνύματα</b><small data-i18n="m.pingsSub">Καρδιές και σύντομα μηνύματα από άλλους</small></span><span class="schev" aria-hidden="true">›</span></button>
+      <button type="button" class="srow" data-go="near"><span class="sico" aria-hidden="true">📍</span><span class="stxt"><b data-i18n="m.near">Κοντινά μέλη</b><small data-i18n="m.nearSub">Δες πόσοι είναι κοντά σου</small></span><span class="schev" aria-hidden="true">›</span></button>
       <button type="button" class="srow" data-go="lang"><span class="sico" aria-hidden="true">🌐</span><span class="stxt"><b data-i18n="m.lang">Γλώσσα</b><small id="mLangSub">Ελληνικά</small></span><span class="schev" aria-hidden="true">›</span></button>
       <button type="button" class="srow" data-go="privacy"><span class="sico" aria-hidden="true">🛡️</span><span class="stxt"><b data-i18n="m.priv">Απόρρητο και ασφάλεια</b><small data-i18n="m.privSub">πολιτική, συγκατάθεση, αποκλεισμοί, διαγραφή</small></span><span class="schev" aria-hidden="true">›</span></button>
       <button type="button" class="srow" data-go="adv"><span class="sico" aria-hidden="true">🔧</span><span class="stxt"><b data-i18n="m.adv">Για προχωρημένους</b><small data-i18n="m.advSub">Αναγνώριση, αντίγραφο ασφαλείας, επαναφορά</small></span><span class="schev" aria-hidden="true">›</span></button>
@@ -401,6 +405,17 @@
     <p class="small" data-i18n="ach.intro">Σήματα που κερδίζεις ήσυχα — χωρίς πίεση. Μένουν σε αυτό το κινητό.</p>
     <p id="achStats" class="small"></p>
     <ul id="achList" class="ach-list"></ul>
+  </section>
+
+  <!-- 📍 nearby members (server 0.11.0, app v50) -->
+  <section class="spage" data-page="near">
+    <div class="me-only near-only hidden scard">
+      <label class="setting check"><input id="nearOn" type="checkbox"> <span data-i18n="near.toggle">Μοιράζομαι ότι είμαι κοντά</span></label>
+      <p class="small" data-i18n="near.about">Αν το ανοίξεις, εμφανίζεται στην κάμερα ένας μικρός αριθμός με το πόσα άλλα μέλη που το έχουν ανοίξει κι αυτά είναι κοντά σου (περίπου 200 μέτρα). Κανείς δεν βλέπει ποιος είσαι, πού βρίσκεσαι ή πόσο μακριά είσαι — μόνο ο αριθμός.</p>
+      <p class="small" data-i18n="near.about2">Η τοποθεσία στέλνεται μόνο όσο η εφαρμογή είναι ανοιχτή στην οθόνη σου, αποθηκεύεται πρόχειρα και κατά προσέγγιση, και σβήνεται μόνη της μετά από 10 λεπτά ή αμέσως μόλις το κλείσεις. Είναι κλειστό από μόνο του.</p>
+      <p id="nearStatus" class="msg" aria-live="polite"></p>
+      <p id="nearMsg" class="err" aria-live="polite"></p>
+    </div>
   </section>
 
   <!-- 💌 messages (server 0.6.0) -->

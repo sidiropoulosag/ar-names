@@ -148,6 +148,9 @@ export class Api {
   revoke(pid, viewerId) { return this.req('DELETE', `/people/${pid}/grants/${viewerId}`); }
   deletePerson(pid) { return this.req('DELETE', `/people/${pid}`); }
   presence() { return this.req('POST', '/presence', { timeout: 6000 }); }   // 0.3.0+: 'I am online'
+  // 0.11.0 «Κοντινά μέλη»: my position (coarse, kept in memory for 10 min) -> { on, count }; off = forget it now
+  nearbyOn(lat, lon, accuracy) { return this.req('POST', '/me/nearby', { json: { lat, lon, accuracy: Number.isFinite(accuracy) ? accuracy : undefined }, timeout: 8000 }); }
+  nearbyOff() { return this.req('DELETE', '/me/nearby', { timeout: 8000 }); }
   // 0.5.0 groups
   searchGroups(q) { return this.req('GET', '/groups?q=' + encodeURIComponent(q), { timeout: 6000 }); }
   myGroups() { return this.req('GET', '/groups/mine', { timeout: 6000 }); }

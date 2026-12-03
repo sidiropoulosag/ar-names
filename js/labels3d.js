@@ -55,6 +55,41 @@ export class Labels3D {
     this.headFx.set(k, arr);
   }
 
+  // Remove every per-face object that belongs to one track record (name, 3D object, filter, greeting sprites).
+  dropRec(rec) {
+    if (!rec) return;
+    if (rec.mesh) { this.scene.remove(rec.mesh); rec.mesh = null; }
+    if (rec.obj) { this.dropObj(rec.obj); rec.obj = null; rec.objWant = ''; }
+    if (rec.filt) { this.scene.remove(rec.filt); rec.filt = null; rec.filtWant = ''; }
+    if (rec.fxSprites) {
+      for (const x of rec.fxSprites) { this.scene.remove(x.spr); x.tex.dispose(); x.spr.material.dispose(); }
+      rec.fxSprites = [];
+    }
+  }
+  // Lights stay; anything else left in the scene is a leaked overlay (e.g. a filter or emoji kept after a name rebuild).
+  pruneScene() {
+    const keep = new Set();
+    for (const rec of this.meshes.values()) {
+      if (rec.mesh) keep.add(rec.mesh);
+      if (rec.obj) keep.add(rec.obj);
+      if (rec.filt) keep.add(rec.filt);
+      if (rec.fxSprites) for (const x of rec.fxSprites) keep.add(x.spr);
+    }
+    const drop = [];
+    this.scene.traverse((o) => {
+      if (o === this.scene || o.isLight || keep.has(o)) return;
+      // only prune loose roots (a child of a kept group is fine)
+      if (o.parent === this.scene && (o.isSprite || o.isMesh || o.isGroup || o.isObject3D) && !o.isLight && !o.isCamera) drop.push(o);
+    });
+    for (const o of drop) {
+      this.scene.remove(o);
+      if (o.material && o.material.map && o.material.map.dispose) {
+        try { o.material.map.dispose(); o.material.dispose(); } catch (_) {}
+      }
+    }
+    return drop.length;
+  }
+
   async init(fontUrl) {
     this.font = await new FontLoader().loadAsync(fontUrl);
   }
@@ -113,10 +148,12 @@ export class Labels3D {
       const key = (showName ? text : '\u0000' + text) + '\u0001' + style;
       let rec = this.meshes.get(t.id);
       if (!rec || rec.key !== key) {
-        if (rec) { if (rec.mesh) this.scene.remove(rec.mesh); if (rec.obj) this.dropObj(rec.obj); }
+        // v52: also drop the filter and greeting sprites (they used to stay in the scene after a name/style rebuild)
+        const sm = rec && rec.sm;
+        if (rec) this.dropRec(rec);
         const mesh = showName ? new THREE.Mesh(this.geometry(text, style), unk ? [this.matUnkFront, this.matUnkSide] : this.mats[style]) : null;
         if (mesh) { if (style === 'soft') mesh.renderOrder = 2; this.scene.add(mesh); }
-        rec = { mesh, key, text, style, born: now, sm: rec ? rec.sm : null };
+        rec = { mesh, key, text, style, born: now, sm };
         this.meshes.set(t.id, rec);
       }
       // anchor above the head along the face's up direction (mouth -> eyes)
@@ -257,13 +294,8 @@ export class Labels3D {
       });
       rec.personId = t.personId || null;
     }
-    for (const [id, rec] of this.meshes) if (!alive.has(id)) {
-      if (rec.mesh) this.scene.remove(rec.mesh);
-      if (rec.obj) this.dropObj(rec.obj);
-      if (rec.filt) this.scene.remove(rec.filt);
-      if (rec.fxSprites) for (const x of rec.fxSprites) { this.scene.remove(x.spr); x.tex.dispose(); x.spr.material.dispose(); }
-      this.meshes.delete(id);
-    }
+    for (const [id, rec] of this.meshes) if (!alive.has(id)) { this.dropRec(rec); this.meshes.delete(id); }
+    this.pruneScene();
     if (this.beforeDraw) this.beforeDraw(now);
     this.renderer.render(this.scene, this.camera);
   }
@@ -278,8 +310,8 @@ export class Labels3D {
   }
   // 3D objects are NOT disposed here (their geometry/materials are shared copies — see lookpreview.js).
   dispose() {
-    for (const [, r] of this.meshes) { if (r.mesh) this.scene.remove(r.mesh); if (r.obj) this.scene.remove(r.obj); if (r.filt) this.scene.remove(r.filt); if (r.fxSprites) for (const x of r.fxSprites) { this.scene.remove(x.spr); x.tex.dispose(); x.spr.material.dispose(); } }
-    this.meshes.clear(); this.headFx.clear();
+    for (const r of this.meshes.values()) this.dropRec(r);
+    this.meshes.clear(); this.headFx.clear(); this.pruneScene();
     for (const g of this.geoCache.values()) g.dispose();
     this.geoCache.clear();
     const mats = new Set([this.matFront, this.matSide, this.matUnkFront, this.matUnkSide, ...Object.values(this.mats).flat()]);
@@ -289,5 +321,9 @@ export class Labels3D {
     try { this.renderer.forceContextLoss(); } catch (_) {}
     this.beforeDraw = null; this.font = null;
   }
-  clear() { for (const [, r] of this.meshes) { if (r.mesh) this.scene.remove(r.mesh); if (r.obj) this.scene.remove(r.obj); if (r.filt) this.scene.remove(r.filt); if (r.fxSprites) for (const x of r.fxSprites) { this.scene.remove(x.spr); x.tex.dispose(); x.spr.material.dispose(); } } this.meshes.clear(); this.headFx.clear(); this.renderer.render(this.scene, this.camera); }
+  clear() {
+    for (const r of this.meshes.values()) this.dropRec(r);
+    this.meshes.clear(); this.headFx.clear(); this.pruneScene();
+    this.renderer.render(this.scene, this.camera);
+  }
 }

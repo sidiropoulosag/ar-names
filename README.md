@@ -2,7 +2,7 @@
 
 [English below](#english)
 
-**Έκδοση εφαρμογής:** v51 · **Άνοιγμα:** https://sidiropoulosag.github.io/ar-names/
+**Έκδοση εφαρμογής:** v52 · **Άνοιγμα:** https://sidiropoulosag.github.io/ar-names/
 
 Το **Noera** είναι εφαρμογή στο κινητό (PWA) που ανοίγει την κάμερα και, όταν αναγνωρίσει κάποιον που έχει καταχωριστεί, δείχνει το **όνομά του με τρισδιάστατα γράμματα** πάνω από το κεφάλι του — και μπορεί να δείχνει μήνυμα, αστείο 3D αντικείμενο ή φίλτρο. Δουλεύει για **πολλά πρόσωπα μαζί** στην οθόνη (έως 12).
 
@@ -202,6 +202,8 @@
 
 Από την **v25** και μετά ο κώδικας της εφαρμογής φορτώνεται **network-first**: στο **πρώτο άνοιγμα** μετά από δημοσίευση παίρνεις τη νέα έκδοση (χωρίς διπλό άνοιγμα). Αν η σελίδα μείνει ανοιχτή ενώ βγαίνει νέα έκδοση, γίνεται ήσυχη ανανέωση όταν δεν σε διακόπτει (ή εμφανίζεται μικρή μπάρα «Νέα έκδοση»). **Offline** χρησιμοποιείται η τελευταία έκδοση που έχει αποθηκευτεί στην προσωρινή μνήμη (service worker).
 
+**v52:** διόρθωση: ένα μικρό emoji/φίλτρο (π.χ. το κίτρινο πρόσωπο πάνω από ένα όνομα) μπορούσε να μείνει κολλημένο στην κάμερα αφού το πρόσωπο είχε φύγει. Τώρα κάθε τέτοιο στοιχείο αφαιρείται μόλις χαθεί το πρόσωπο, και επίσης όταν αλλάζεις κάμερα ή η εφαρμογή πάει στο παρασκήνιο.
+
 **v51:** στην πρώτη εγκατάσταση (και μία φορά σε όσους ήδη έχουν την εφαρμογή και δεν έχουν απαντήσει) εμφανίζεται μια απλή ερώτηση: «Να μοιράζεσαι ότι είσαι κοντά;» με «Ναι» (ανοίγει τη λειτουργία και ζητά την άδεια τοποθεσίας) ή «Όχι τώρα» (μένει κλειστό). Αν η άδεια δεν δοθεί, μένει κλειστό με ένα σύντομο μήνυμα. Ξαναρωτιέται μόνο αν δεν έχει απαντηθεί· αν είναι ήδη ανοιχτό, δεν εμφανίζεται.
 
 **v50:** νέο, προαιρετικό **«Κοντινά μέλη»** (απαιτεί server 0.11.0): Ρυθμίσεις → Κοντινά μέλη → «Μοιράζομαι ότι είμαι κοντά». Κάτω αριστερά στην κάμερα φαίνεται ένα μικρό «📍 3 κοντά» με το πόσα **άλλα** μέλη που το έχουν ανοίξει είναι σε ~200 μ. Μόνο αριθμός: ποτέ ονόματα, χάρτης, απόσταση ή συντεταγμένες. Κλειστό από μόνο του· η τοποθεσία ζητείται μόνο όταν το ανοίξεις, στέλνεται μόνο όσο η εφαρμογή είναι ανοιχτή (κάθε ~1 λεπτό), κρατιέται στον server μόνο στη μνήμη, κατά προσέγγιση, για το πολύ 10 λεπτά και σβήνεται αμέσως όταν το κλείσεις. Πάτημα στο σήμα: στην αρχική κάρτα ανοίγει την κάμερα. Νέο αρχείο `js/nearby.js`.
@@ -282,7 +284,7 @@
 <a id="english"></a>
 # Noera — 3D name labels above recognised faces
 
-**App version:** v51 · **Open:** https://sidiropoulosag.github.io/ar-names/
+**App version:** v52 · **Open:** https://sidiropoulosag.github.io/ar-names/
 
 **Noera** is a phone PWA: point the camera at people who enrolled, and their **name appears as 3D lettering** above their head (optional message, 3D object, or funny filter). Up to **12 faces** at once.
 
@@ -474,6 +476,8 @@ The family administrator runs the server (the `ar-names-pc` package, version **0
 ## Updates
 
 From **v25** onward, app code is **network-first**: you get a new published version on the **first open** (no double open). If the page stays open during a publish, it reloads when safe or shows a small update bar. **Offline** uses the last cached version.
+
+**v52:** fix: a small emoji/filter (for example the yellow face above a name) could stay stuck on the camera after the face had gone. Every such overlay is now removed as soon as the face is gone, and also when you switch cameras or the app goes to the background.
 
 **v51:** the first time you install (and once for existing users who have not answered yet) a simple question appears: “Share that you are nearby?” with “Yes” (turns it on and asks for location permission) or “Not now” (stays off). If permission is refused, it stays off with a short message. It is only asked if it has not been answered; if it is already on, it is not shown.
 

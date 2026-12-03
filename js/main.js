@@ -285,7 +285,7 @@ async function openCamera(f) {
   video.classList.toggle('mirror', mirror);
   labels.mirror = mirror;
   tracker.tracks = [];
-  labels.clear();
+  clearFaceOverlays();
   resize();
 }
 
@@ -306,8 +306,9 @@ function schedule() {
 function ema(old, v, a = 0.1) { return old ? old + (v - old) * a : v; }
 
 async function loop() {
-  if (!ready || !video.videoWidth) return schedule();
-  if (!video.requestVideoFrameCallback && video.currentTime === lastVideoTime) return schedule();
+  try {
+  if (!ready || !video.videoWidth) return;
+  if (!video.requestVideoFrameCallback && video.currentTime === lastVideoTime) return;
   lastVideoTime = video.currentTime;
   const vw = video.videoWidth, vh = video.videoHeight;
   const now = performance.now();
@@ -317,7 +318,8 @@ async function loop() {
   if (frameCanvas.width !== vw || frameCanvas.height !== vh) { frameCanvas.width = vw; frameCanvas.height = vh; }
   frameCtx.drawImage(video, 0, 0, vw, vh);
   const long = mode === 'scan' ? (perf.slow ? Math.min(settings.range, 384) : settings.range) : 384;
-  try { res = await detector.detect(frameCanvas, vw, vh, long); } catch (e) { console.warn(e); return schedule(); }
+  // v52: a failed detect must not skip the draw/cleanup (or the last name/emoji stays on screen)
+  try { res = await detector.detect(frameCanvas, vw, vh, long); } catch (e) { console.warn(e); res = { faces: [] }; }
   const dt = performance.now() - t0;
   perf.frame++;
   // measured slow (e.g. ~>110 ms per detection after warm-up) -> slow mode; back when clearly fast again
@@ -360,7 +362,12 @@ async function loop() {
   }
   renderBubbles(); renderWhy(mode === 'scan' ? tracks : [], vw, vh); if (v34) v34.tickHud(mode === 'scan' ? tracks : [], vw, vh);
   syncShot();
-  schedule();
+  } catch (e) {
+    console.warn(e);
+    try { clearFaceOverlays(); } catch (_) {}
+  } finally {
+    schedule();
+  }
 }
 
 // ---------- people ----------
@@ -987,7 +994,7 @@ if ('serviceWorker' in navigator && !self.crossOriginIsolated) {
 // service worker announces itself; the page reloads by itself only when that cannot disturb anyone
 // (hidden, or just opened before the camera runs), otherwise it shows a small banner and reloads
 // the next time the app comes back to the foreground. Never during enrollment or while typing.
-const APP_VERSION = 'v51';   // keep in sync with CACHE in sw.js
+const APP_VERSION = 'v52';   // keep in sync with CACHE in sw.js
 
 // v40: decorative avatar images are webp, with a PNG fallback if the file fails to load
 document.querySelectorAll('img[data-png]').forEach((img) => {
@@ -1304,6 +1311,22 @@ function renderBubbles() {
   }
   for (const [id, el] of bubbleEls) if (!live.has(id)) { el.remove(); bubbleEls.delete(id); }
 }
+
+// v52: drop every per-face overlay (3D name/object/filter/greeting + HTML bubbles/hints/HUD + leftover ping floats)
+function clearFaceOverlays() {
+  try { labels.clear(); } catch (_) {}
+  for (const [id, el] of whyEls) { try { el.remove(); } catch (_) {} whyEls.delete(id); }
+  for (const [id, el] of bubbleEls) { try { el.remove(); } catch (_) {} bubbleEls.delete(id); }
+  if (v34 && v34.tickHud) try { v34.tickHud([], 1, 1); } catch (_) {}
+  const fx = $('pingFx'); if (fx) fx.replaceChildren();
+}
+function onCameraHidden() {
+  tracker.tracks = [];
+  clearFaceOverlays();
+}
+window.__ar.clearFaceOverlays = clearFaceOverlays;
+document.addEventListener('visibilitychange', () => { if (document.hidden) onCameraHidden(); });
+window.addEventListener('pagehide', onCameraHidden);
 
 // ---------- server enrollment ----------
 const SRV_STEPS = [

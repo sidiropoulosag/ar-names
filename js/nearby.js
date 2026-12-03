@@ -5,6 +5,8 @@
 // the app is open and visible (now, then about every minute); the server keeps it coarse, in memory only, for at
 // most 10 minutes. Turning it off deletes it at once (if the phone is offline, the delete is retried).
 const KEY = 'ar-nearby';          // localStorage: { pid, on } — tied to the profile, so a new profile starts OFF
+const ASK_KEY = 'ar-nearby-asked';  // v51: the first-run / one-time question was answered (yes, no, or permission denied)
+const BLOCKING = ['setup', 'consentSheet', 'gate', 'langPick', 'people', 'helpSheet', 'enroll', 'privSheet', 'delSheet', 'tutSheet', 'tokSheet'];
 const EVERY_MS = 60000;           // heartbeat while visible
 const MIN_GAP_MS = 20000;         // when the app becomes visible again: send at once, but not more often than this
 const STALE_MS = 150000;          // a count older than this is hidden (we are offline / have no fix)
@@ -13,8 +15,18 @@ const POS_OPTS = { enableHighAccuracy: false, maximumAge: 30000, timeout: 15000 
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { return {}; } };
 const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) {} };
 
-export function initNearby({ $, api, cfg, hasCap, serverOn, tr, toast, onBadgeTap }) {
+export function initNearby({ $, api, cfg, hasCap, serverOn, tr, toast, onBadgeTap, syncShot, loadHealth }) {
   let st = load();                  // { pid, on, del }
+  let askP = null;                    // v51: the one-time question is open
+  const isAsked = () => { try { return localStorage.getItem(ASK_KEY) === '1'; } catch (_) { return false; } };
+  const markAsked = () => { try { localStorage.setItem(ASK_KEY, '1'); } catch (_) {} };
+  const overlayOpen = (id) => {
+    const e = $(id); if (!e) return false;
+    if (id === 'langPick') return document.documentElement.classList.contains('need-lang');  // this sheet uses display:none, not .hidden
+    return !e.classList.contains('hidden');
+  };
+  const otherBlocking = () => BLOCKING.some(overlayOpen);
+
   let count = 0, countAt = 0, lastSend = 0, busy = false, lastErr = '';
   const mine = () => st.pid != null && st.pid === cfg.personId;
   const available = () => serverOn() && hasCap('nearby') && cfg.personId != null;
@@ -104,6 +116,72 @@ export function initNearby({ $, api, cfg, hasCap, serverOn, tr, toast, onBadgeTa
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(false); });
   window.addEventListener('langchange', render);
 
+  // v51: a simple one-time question — first-run after setup, or once for existing members who never answered
+  function hideAsk() {
+    const sh = $('nearAsk'); if (sh) sh.classList.add('hidden');
+    if (typeof syncShot === 'function') try { syncShot(); } catch (_) {}
+  }
+  function showAsk() {
+    if (askP) return askP;
+    const sh = $('nearAsk'), yes = $('nearAskYes'), no = $('nearAskNo'), ok = $('nearAskOk'), msg = $('nearAskMsg'), btns = $('nearAskBtns');
+    if (!sh || !yes || !no) return Promise.resolve(false);
+    msg.textContent = '';
+    ok.classList.add('hidden'); btns.classList.remove('hidden');
+    yes.disabled = no.disabled = false;
+    sh.classList.remove('hidden');
+    if (typeof syncShot === 'function') try { syncShot(); } catch (_) {}
+    setTimeout(() => { try { yes.focus({ preventScroll: true }); } catch (_) {} }, 50);
+    askP = new Promise((resolve) => {
+      const done = (on) => {
+        hideAsk();
+        yes.onclick = no.onclick = ok.onclick = null;
+        askP = null;
+        resolve(on);
+      };
+      const finishOff = (text) => {
+        markAsked();
+        msg.textContent = text || '';
+        btns.classList.add('hidden'); ok.classList.remove('hidden');
+        ok.onclick = () => done(false);
+      };
+      no.onclick = () => { markAsked(); done(false); };
+      yes.onclick = async () => {
+        yes.disabled = no.disabled = true;
+        msg.textContent = tr('near.askWait');
+        let on = false;
+        try { on = await setOn(true); } catch (_) { on = false; }
+        if (on) { markAsked(); toast(tr('near.askOnToast')); done(true); }
+        else {
+          const prev = ($('nearMsg') && $('nearMsg').textContent) || '';
+          finishOff(prev === tr('near.denied') ? tr('near.askDenied') : tr('near.askNoFix'));
+        }
+      };
+    });
+    return askP;
+  }
+
+  let askRetry = 0;
+  async function maybeAsk() {
+    if (isAsked() || askP) return false;
+    if (st.on && mine()) { markAsked(); return false; }   // already sharing — never nag
+    if (!available()) {
+      if (cfg.url && cfg.token && typeof loadHealth === 'function' && !hasCap('nearby')) {
+        try { await loadHealth(); } catch (_) {}
+      }
+      if (!available()) return false;
+    }
+    if (isAsked() || (st.on && mine())) return false;
+    if (otherBlocking()) {
+      if (!askRetry) askRetry = setTimeout(() => { askRetry = 0; maybeAsk(); }, 800);
+      return false;
+    }
+    if (askRetry) { clearTimeout(askRetry); askRetry = 0; }
+    return showAsk();
+  }
+
+  const yes0 = $('nearAskYes'), no0 = $('nearAskNo'), ok0 = $('nearAskOk');
+  // clicks are bound each time the sheet opens (showAsk); nothing to wire here
+
   return {
     // called when the server/profile info changes (syncServerUi): show or hide the page, restart sharing after a reload
     sync() {
@@ -113,7 +191,7 @@ export function initNearby({ $, api, cfg, hasCap, serverOn, tr, toast, onBadgeTa
       render();
       if (ok) { if (st.del) sendDelete(); if (active() && !countAt) tick(true); }
     },
-    render, tick, setOn,
-    get on() { return active(); }, get count() { return count; }, get pending() { return !!st.del; },
+    render, tick, setOn, maybeAsk, markAsked,
+    get on() { return active(); }, get count() { return count; }, get pending() { return !!st.del; }, get asked() { return isAsked(); }, get asking() { return !!askP; },
   };
 }

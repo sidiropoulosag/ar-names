@@ -672,6 +672,21 @@
   </div>
 </div>
 
+
+<!-- v51: one-time «Μοιράζομαι ότι είμαι κοντά» (first-run, and existing users who never answered) -->
+<div id="nearAsk" class="sheet center hidden" role="dialog" aria-modal="true" aria-labelledby="nearAskTitle">
+  <div class="card cs-card">
+    <h2 id="nearAskTitle" data-i18n="near.askTitle">📍 Να μοιράζεσαι ότι είσαι κοντά;</h2>
+    <p data-i18n="near.askBody">Αν το ανοίξεις, στην κάμερα φαίνεται μόνο ένας αριθμός: πόσα άλλα μέλη που το έχουν ανοίξει κι αυτά είναι κοντά σου (περίπου 200 μέτρα). Κανείς δεν βλέπει ποιος είσαι ή πού βρίσκεσαι — ούτε χάρτη, ούτε ονόματα. Η τοποθεσία στέλνεται μόνο όσο η εφαρμογή είναι ανοιχτή, και το κλείνεις όποτε θες από Ρυθμίσεις → Κοντινά μέλη.</p>
+    <p id="nearAskMsg" class="small" aria-live="polite"></p>
+    <div class="row cs-row" id="nearAskBtns">
+      <button id="nearAskNo" type="button" data-i18n="near.askNo">Όχι τώρα</button>
+      <button id="nearAskYes" type="button" class="primary" data-i18n="near.askYes">Ναι</button>
+    </div>
+    <button id="nearAskOk" type="button" class="primary big hidden" data-i18n="near.askOk">Εντάξει</button>
+  </div>
+</div>
+
 <!-- v32: delete my profile + all data (confirmation) -->
 <div id="delSheet" class="sheet center hidden" role="dialog" aria-modal="true" aria-labelledby="delTitle">
   <div class="card">

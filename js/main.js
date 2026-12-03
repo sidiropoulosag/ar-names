@@ -224,6 +224,7 @@ async function boot() {
     // a new account -> the photo setup + guide; an account with a profile (restored / linked) -> straight to the camera
     if (g.newAccount || (!g.signedIn && await welcomeP === 'first')) { setFirstRunCard(true); showStartButton(); return; }   // v38: «📸 Ξεκινάμε» = camera + the guided photo setup
     await consentUpdateMaybe();   // v32: once, for people who enrolled before the consent question (never over the camera)
+    if (nearby) { try { await nearby.maybeAsk(); } catch (_) {} }   // v51: existing members who never answered the nearby question
     const auto = new URLSearchParams(location.search).has('autostart') || await camAllowedP || !!(g.signedIn && g.now);   // after a sign-in just now: try the camera at once (the button shows if the browser wants a tap)
     if (auto && !camStarting && !ready) {
       window.__ar.autoStarted = true;
@@ -986,7 +987,7 @@ if ('serviceWorker' in navigator && !self.crossOriginIsolated) {
 // service worker announces itself; the page reloads by itself only when that cannot disturb anyone
 // (hidden, or just opened before the camera runs), otherwise it shows a small banner and reloads
 // the next time the app comes back to the foreground. Never during enrollment or while typing.
-const APP_VERSION = 'v50';   // keep in sync with CACHE in sw.js
+const APP_VERSION = 'v51';   // keep in sync with CACHE in sw.js
 
 // v40: decorative avatar images are webp, with a PNG fallback if the file fails to load
 document.querySelectorAll('img[data-png]').forEach((img) => {
@@ -1133,7 +1134,7 @@ langReady().then(() => {
     api, cfg, hasCap, toast, errMsg, saveCfg: () => server.saveCfg(cfg),
     rememberMsg: (t) => msgHistAdd('', t),
     prefill: () => ({ obj: selItems().includes('object3d') ? dispObj : '', msg: $('srvMsg').value.trim() }),
-    afterSave: async () => { try { await refreshServer(); } catch (_) {} tracker.relabel(); refreshFamily(); setStatus(lt('su.readyStatus')); },
+    afterSave: async () => { try { await refreshServer(); } catch (_) {} tracker.relabel(); refreshFamily(); setStatus(lt('su.readyStatus')); if (nearby) { try { await nearby.maybeAsk(); } catch (_) {} } },
   });
   $('profSetup').onclick = () => { closePeople(); onboard.open({ prefill: true }); };
   window.__ar.onboard = onboard;
@@ -1475,6 +1476,7 @@ async function saveEnrollServer() {
           const g = en.guided; en.guided = false;
           await closeEnroll();
           if (g && onboard && cfg.token) onboard.open();
+          else if (nearby) { try { nearby.maybeAsk(); } catch (_) {} }
         }
       }, 1200);
     } else {
@@ -2646,6 +2648,7 @@ nearby = initNearby({
     if (!$('start').classList.contains('hidden')) { const b = $('btnStart'); if (!b.disabled) b.click(); else toast(tr('near.wait')); }
     else toast(tr('near.tap'));
   },
+  syncShot, loadHealth: async () => noteHealth(await api.health()),
 });
 window.__ar.nearby = nearby;
 try { nearby.sync(); } catch (_) {}

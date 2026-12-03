@@ -306,9 +306,9 @@ body.a11y-contrast .look-prev-wrap{background:#000}
 .pv-body h3{margin:16px 0 4px;font-size:17px;color:#9fe8b0}
 .pv-body p{margin:0 0 6px}
 .pv-body .pv-ver{opacity:.65;font-size:13px;margin-top:14px}
-#consentSheet,#delSheet{z-index:44;justify-content:center;align-items:center;overflow-y:auto}
-#consentSheet .card,#delSheet .card{text-align:left;background:#12233a;border-radius:18px;margin:12px;max-width:440px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
-#consentSheet h2,#delSheet h2{margin:0 0 10px;font-size:21px}
+#consentSheet,#delSheet,#nearAsk{z-index:44;justify-content:center;align-items:center;overflow-y:auto}
+#consentSheet .card,#delSheet .card,#nearAsk .card{text-align:left;background:#12233a;border-radius:18px;margin:12px;max-width:440px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#consentSheet h2,#delSheet h2,#nearAsk h2{margin:0 0 10px;font-size:21px}
 .cs-check{margin:8px 0;font-weight:600}
 .cs-row{justify-content:flex-end;gap:10px;margin-top:10px;flex-wrap:wrap}
 .cs-row button{min-height:46px;padding:10px 18px;font-size:16px}
@@ -500,3 +500,8 @@ body.gate-on #iosHint,body.gate-on #updBar{display:none!important}
 #start:not(.hidden) ~ #nearBadge{z-index:21}   /* also visible over the start card; a tap there opens the camera */
 body.a11y-contrast .near-badge{background:#111;border:2px solid #fff}
 @media (max-width:420px){.near-badge{font-size:13px;padding:6px 10px}}
+
+/* v51: one-time nearby opt-in (first-run / existing users who never answered) */
+#nearAsk .card{text-align:left}
+#nearAsk #nearAskOk{width:100%;justify-content:center;margin-top:8px}
+#nearAsk .cs-row{margin-top:8px}

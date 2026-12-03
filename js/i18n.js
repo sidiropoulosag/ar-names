@@ -3100,7 +3100,7 @@ Object.assign(D.el, {
   'near.offDone': 'Κλειστό. Η τοποθεσία σου σβήστηκε.',
   'near.tap': 'Κοίτα γύρω σου με την κάμερα για να τους βρεις 👀', 'near.wait': 'Περίμενε λίγο, η εφαρμογή φορτώνει…',
   'help.cat.near': '📍 Κοντινά μέλη',
-  'help.body.near': 'Ρυθμίσεις → Κοντινά μέλη → «Μοιράζομαι ότι είμαι κοντά» και επίτρεψε την τοποθεσία όταν το ζητήσει το κινητό. Κάτω αριστερά στην κάμερα εμφανίζεται ένας μικρός αριθμός, π.χ. «📍 3 κοντά»: πόσα άλλα μέλη που το έχουν ανοίξει κι αυτά είναι σε απόσταση περίπου 200 μέτρων. Δεν φαίνονται ονόματα, χάρτης, απόσταση ή συντεταγμένες. Η τοποθεσία στέλνεται μόνο όσο η εφαρμογή είναι ανοιχτή, κρατιέται κατά προσέγγιση στον server για το πολύ 10 λεπτά και σβήνεται αμέσως όταν το κλείσεις. Είναι πάντα κλειστό μέχρι να το ανοίξεις εσύ. Αν δεν φαίνεται ο αριθμός, δεν είναι κανείς κοντά ή ο άλλος δεν το έχει ανοίξει.',
+  'help.body.near': 'Ρυθμίσεις → Κοντινά μέλη → «Μοιράζομαι ότι είμαι κοντά» και επίτρεψε την τοποθεσία όταν το ζητήσει το κινητό. Κάτω αριστερά στην κάμερα εμφανίζεται ένας μικρός αριθμός, π.χ. «📍 3 κοντά»: πόσα άλλα μέλη που το έχουν ανοίξει κι αυτά είναι σε απόσταση περίπου 200 μέτρων. Δεν φαίνονται ονόματα, χάρτης, απόσταση ή συντεταγμένες. Η τοποθεσία στέλνεται μόνο όσο η εφαρμογή είναι ανοιχτή, κρατιέται κατά προσέγγιση στον server για το πολύ 10 λεπτά και σβήνεται αμέσως όταν το κλείσεις. Είναι πάντα κλειστό μέχρι να το ανοίξεις εσύ. Στην πρώτη εγκατάσταση (και μία φορά στους παλιούς χρήστες που δεν έχουν απαντήσει) η εφαρμογή ρωτά «Ναι» ή «Όχι τώρα». Αν δεν φαίνεται ο αριθμός, δεν είναι κανείς κοντά ή ο άλλος δεν το έχει ανοίξει.',
 });
 Object.assign(D.en, {
   'm.near': 'Nearby members', 'm.nearSub': 'See how many are close to you',
@@ -3116,7 +3116,7 @@ Object.assign(D.en, {
   'near.offDone': 'Off. Your location was deleted.',
   'near.tap': 'Look around with the camera to find them 👀', 'near.wait': 'One moment, the app is loading…',
   'help.cat.near': '📍 Nearby members',
-  'help.body.near': 'Settings → Nearby members → “I share that I am nearby”, and allow location when your phone asks. A small number appears at the bottom left of the camera, e.g. “📍 3 nearby”: how many other members who also turned it on are within about 200 metres. No names, map, distance or coordinates are shown. Your location is sent only while the app is open, kept roughly on the server for 10 minutes at most, and deleted at once when you turn it off. It stays off until you turn it on yourself. If no number shows, nobody is near or the other person has not turned it on.',
+  'help.body.near': 'Settings → Nearby members → “I share that I am nearby”, and allow location when your phone asks. A small number appears at the bottom left of the camera, e.g. “📍 3 nearby”: how many other members who also turned it on are within about 200 metres. No names, map, distance or coordinates are shown. Your location is sent only while the app is open, kept roughly on the server for 10 minutes at most, and deleted at once when you turn it off. It stays off until you turn it on yourself. The first time you install (and once for existing users who have not answered yet) the app asks “Yes” or “Not now”. If no number shows, nobody is near or the other person has not turned it on.',
 });
 Object.assign(D.fr, {
   'm.near': 'Membres à proximité', 'm.nearSub': 'Voir combien sont près de toi',
@@ -3132,7 +3132,7 @@ Object.assign(D.fr, {
   'near.offDone': 'Désactivé. Ta position a été supprimée.',
   'near.tap': 'Regarde autour de toi avec la caméra pour les trouver 👀', 'near.wait': 'Un instant, l’appli se charge…',
   'help.cat.near': '📍 Membres à proximité',
-  'help.body.near': 'Réglages → Membres à proximité → « Je partage que je suis à proximité », puis autorise la localisation quand le téléphone la demande. Un petit nombre apparaît en bas à gauche de la caméra, p. ex. « 📍 3 à proximité » : combien d’autres membres qui l’ont aussi activé sont à environ 200 mètres. Aucun nom, carte, distance ni coordonnées. Ta position n’est envoyée que lorsque l’appli est ouverte, gardée de façon approximative sur le serveur 10 minutes au plus, et supprimée aussitôt que tu désactives. Désactivé tant que tu ne l’actives pas toi-même.',
+  'help.body.near': 'Réglages → Membres à proximité → « Je partage que je suis à proximité », puis autorise la localisation quand le téléphone la demande. Un petit nombre apparaît en bas à gauche de la caméra, p. ex. « 📍 3 à proximité » : combien d’autres membres qui l’ont aussi activé sont à environ 200 mètres. Aucun nom, carte, distance ni coordonnées. Ta position n’est envoyée que lorsque l’appli est ouverte, gardée de façon approximative sur le serveur 10 minutes au plus, et supprimée aussitôt que tu désactives. À la première installation (et une fois pour les utilisateurs déjà là qui n’ont pas encore répondu), l’appli demande « Oui » ou « Pas maintenant ». Désactivé tant que tu ne l’actives pas toi-même.',
 });
 Object.assign(D.de, {
   'm.near': 'Mitglieder in der Nähe', 'm.nearSub': 'Sieh, wie viele in deiner Nähe sind',
@@ -3148,5 +3148,43 @@ Object.assign(D.de, {
   'near.offDone': 'Aus. Dein Standort wurde gelöscht.',
   'near.tap': 'Schau dich mit der Kamera um, um sie zu finden 👀', 'near.wait': 'Einen Moment, die App lädt…',
   'help.cat.near': '📍 Mitglieder in der Nähe',
-  'help.body.near': 'Einstellungen → Mitglieder in der Nähe → „Ich teile, dass ich in der Nähe bin“ und den Standort erlauben, wenn das Telefon fragt. Unten links auf der Kamera erscheint eine kleine Zahl, z. B. „📍 3 in der Nähe“: wie viele andere Mitglieder, die es auch eingeschaltet haben, im Umkreis von etwa 200 Metern sind. Keine Namen, keine Karte, keine Entfernung, keine Koordinaten. Der Standort wird nur gesendet, solange die App offen ist, höchstens 10 Minuten grob auf dem Server gehalten und beim Ausschalten sofort gelöscht. Aus, bis du es selbst einschaltest.',
+  'help.body.near': 'Einstellungen → Mitglieder in der Nähe → „Ich teile, dass ich in der Nähe bin“ und den Standort erlauben, wenn das Telefon fragt. Unten links auf der Kamera erscheint eine kleine Zahl, z. B. „📍 3 in der Nähe“: wie viele andere Mitglieder, die es auch eingeschaltet haben, im Umkreis von etwa 200 Metern sind. Keine Namen, keine Karte, keine Entfernung, keine Koordinaten. Der Standort wird nur gesendet, solange die App offen ist, höchstens 10 Minuten grob auf dem Server gehalten und beim Ausschalten sofort gelöscht. Bei der ersten Installation (und einmal für bestehende Nutzer, die noch nicht geantwortet haben) fragt die App „Ja“ oder „Jetzt nicht“. Aus, bis du es selbst einschaltest.',
+});
+
+// v51: one-time first-run (and existing users who never answered) question for nearby members
+Object.assign(D.el, {
+  'near.askTitle': '📍 Να μοιράζεσαι ότι είσαι κοντά;',
+  'near.askBody': 'Αν το ανοίξεις, στην κάμερα φαίνεται μόνο ένας αριθμός: πόσα άλλα μέλη που το έχουν ανοίξει κι αυτά είναι κοντά σου (περίπου 200 μέτρα). Κανείς δεν βλέπει ποιος είσαι ή πού βρίσκεσαι — ούτε χάρτη, ούτε ονόματα. Η τοποθεσία στέλνεται μόνο όσο η εφαρμογή είναι ανοιχτή, και το κλείνεις όποτε θες από Ρυθμίσεις → Κοντινά μέλη.',
+  'near.askYes': 'Ναι', 'near.askNo': 'Όχι τώρα', 'near.askOk': 'Εντάξει',
+  'near.askWait': 'Περίμενε λίγο… ζητείται η άδεια τοποθεσίας.',
+  'near.askDenied': 'Δεν επιτράπηκε η τοποθεσία, οπότε έμεινε κλειστό. Μπορείς να το ανοίξεις αργότερα από Ρυθμίσεις → Κοντινά μέλη.',
+  'near.askNoFix': 'Δεν μπόρεσα να βρω την τοποθεσία σου αυτή τη στιγμή, οπότε έμεινε κλειστό. Μπορείς να το ανοίξεις αργότερα από Ρυθμίσεις → Κοντινά μέλη.',
+  'near.askOnToast': 'Ενεργό. Το κλείνεις όποτε θες από Ρυθμίσεις → Κοντινά μέλη.',
+});
+Object.assign(D.en, {
+  'near.askTitle': '📍 Share that you are nearby?',
+  'near.askBody': 'If you turn this on, the camera shows only a number: how many other members who also turned it on are close to you (about 200 metres). Nobody sees who you are or where you are — no map, no names. Your location is sent only while the app is open, and you can turn this off anytime in Settings → Nearby members.',
+  'near.askYes': 'Yes', 'near.askNo': 'Not now', 'near.askOk': 'OK',
+  'near.askWait': 'One moment… asking for location permission.',
+  'near.askDenied': 'Location was not allowed, so this stayed off. You can turn it on later in Settings → Nearby members.',
+  'near.askNoFix': 'I could not get your location just now, so this stayed off. You can turn it on later in Settings → Nearby members.',
+  'near.askOnToast': 'On. You can turn it off anytime in Settings → Nearby members.',
+});
+Object.assign(D.fr, {
+  'near.askTitle': '📍 Partager que tu es à proximité ?',
+  'near.askBody': 'Si tu l’actives, la caméra affiche seulement un nombre : combien d’autres membres qui l’ont aussi activé sont près de toi (environ 200 mètres). Personne ne voit qui tu es ni où tu es — ni carte, ni noms. Ta position n’est envoyée que lorsque l’appli est ouverte, et tu peux désactiver cela à tout moment dans Réglages → Membres à proximité.',
+  'near.askYes': 'Oui', 'near.askNo': 'Pas maintenant', 'near.askOk': 'OK',
+  'near.askWait': 'Un instant… demande d’autorisation de localisation.',
+  'near.askDenied': 'La localisation n’a pas été autorisée, donc c’est resté désactivé. Tu pourras l’activer plus tard dans Réglages → Membres à proximité.',
+  'near.askNoFix': 'Je n’ai pas pu obtenir ta position à l’instant, donc c’est resté désactivé. Tu pourras l’activer plus tard dans Réglages → Membres à proximité.',
+  'near.askOnToast': 'Activé. Tu peux le désactiver à tout moment dans Réglages → Membres à proximité.',
+});
+Object.assign(D.de, {
+  'near.askTitle': '📍 Teilen, dass du in der Nähe bist?',
+  'near.askBody': 'Wenn du das einschaltest, zeigt die Kamera nur eine Zahl: wie viele andere Mitglieder, die es auch eingeschaltet haben, in deiner Nähe sind (etwa 200 Meter). Niemand sieht, wer du bist oder wo du bist — keine Karte, keine Namen. Dein Standort wird nur gesendet, solange die App offen ist, und du kannst das jederzeit unter Einstellungen → Mitglieder in der Nähe ausschalten.',
+  'near.askYes': 'Ja', 'near.askNo': 'Jetzt nicht', 'near.askOk': 'OK',
+  'near.askWait': 'Einen Moment… Standortberechtigung wird angefragt.',
+  'near.askDenied': 'Der Standort wurde nicht erlaubt, deshalb bleibt es aus. Du kannst es später unter Einstellungen → Mitglieder in der Nähe einschalten.',
+  'near.askNoFix': 'Ich konnte deinen Standort gerade nicht bestimmen, deshalb bleibt es aus. Du kannst es später unter Einstellungen → Mitglieder in der Nähe einschalten.',
+  'near.askOnToast': 'An. Du kannst es jederzeit unter Einstellungen → Mitglieder in der Nähe ausschalten.',
 });

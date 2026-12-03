@@ -19,7 +19,9 @@ import { createGate } from './gate.js';
 import { initNearby } from './nearby.js';
 import { flagOn, noteFlags, applyFlags } from './features.js';   // v53: feature switches (server 0.12.0)
 import { initBirthday } from './birthday.js';
+import { initGender } from './gender.js';
 let v34 = null;
+let gender = null;     // v54: grammar-only gender (js/gender.js)
 let birthday = null;   // v53: «Γενέθλια» (js/birthday.js)
 let nearby = null;   // v50: «Κοντινά μέλη» (js/nearby.js)
 let onboard = null;   // v38 guided first-time setup (js/onboard.js)
@@ -111,7 +113,7 @@ window.__ar.msgHist = { load: msgHistLoad, add: msgHistAdd, del: msgHistDel, ren
 // Normal users never see the server address, the token or the names of people who are not online.
 let adv = localStorage.getItem('ar-names-adv') === '1';
 // v32: privacy / consent / report-block / delete sheets (camera + pings + update reload pause while one is open)
-const V32_SHEETS = ['modSheet', 'privSheet', 'consentSheet', 'delSheet', 'helpSheet', 'tutSheet', 'askSheet', 'emViewSheet', 'waitSheet', 'metSheet', 'memImgSheet'];
+const V32_SHEETS = ['modSheet', 'privSheet', 'consentSheet', 'delSheet', 'helpSheet', 'tutSheet', 'askSheet', 'emViewSheet', 'waitSheet', 'metSheet', 'memImgSheet', 'nearAsk', 'bdayAsk', 'genAsk'];
 const CONSENT_KEY = 'ar-names-consent', CONSENT_ASKED_KEY = 'ar-names-consent-asked', INVITE_KEY = 'ar-names-invite', DEVICE_KEY = 'ar-names-device';
 function applyAdv() { document.body.classList.toggle('adv', adv); }
 applyAdv();
@@ -145,6 +147,7 @@ function noteHealth(h) {
   try { syncMenu(); if (account) account.render(); } catch (_) {}   // v37: the «Λογαριασμός» row / buttons
   if (nearby) { try { nearby.sync(); } catch (_) {} }   // v50: the server's features are known now -> resume sharing if it was on
   if (birthday) { try { birthday.sync(); } catch (_) {} }
+  if (gender) { try { gender.sync(); } catch (_) {} }
   if (flagsChanged) { try { onFlagsChanged(); } catch (_) {} }
   return h;
 }
@@ -1022,7 +1025,7 @@ if ('serviceWorker' in navigator && !self.crossOriginIsolated) {
 // service worker announces itself; the page reloads by itself only when that cannot disturb anyone
 // (hidden, or just opened before the camera runs), otherwise it shows a small banner and reloads
 // the next time the app comes back to the foreground. Never during enrollment or while typing.
-const APP_VERSION = 'v53';   // keep in sync with CACHE in sw.js
+const APP_VERSION = 'v54';   // keep in sync with CACHE in sw.js
 
 // v40: decorative avatar images are webp, with a PNG fallback if the file fails to load
 document.querySelectorAll('img[data-png]').forEach((img) => {
@@ -1221,9 +1224,10 @@ function applyServerKnown(t, f) {
   t.srvMiss = 0; t.srvUnknownAt = 0; t.srv = true; t.label = f.name; t.personId = f.person_id; t.sim = f.similarity;
   t.objectId = v.objectId; t.filterId = v.filterId || ''; t.message = v.text; t.showName = v.showName; t.sizes = v.sizes; t.style = v.style;
   t.isSelf = !!f.is_self; t.acceptsPings = f.accepts_pings !== false;   // 0.6.0 (older servers: no pings cap anyway)
+  t.gender = f.gender || '';   // v54: grammar only, never drawn as a label
   if (v34) v34.applyRecognize(t, f);
-  if (t.personId && !t.isSelf && flagOn('meet')) maybeFirstMeet(t.personId, t.label);
-  if (f.birthday_today && birthday) birthday.noteFace(t.personId, t.label, t.isSelf);   // v53: a flag only; the date never reaches this phone
+  if (t.personId && !t.isSelf && flagOn('meet')) maybeFirstMeet(t.personId, t.label, t.gender);
+  if (f.birthday_today && birthday) birthday.noteFace(t.personId, t.label, t.isSelf, t.gender);   // v53: a flag only; the date never reaches this phone
   if (!t.recognisedAt) t.recognisedAt = performance.now();
   t._pendId = null; t._pendHits = 0;
 }
@@ -1392,10 +1396,11 @@ function enrollToServer() { return !!en.safetyId || (!!cfg.url && !$('enSrv').cl
 function setupEnrollServer(existing, keepCheck = false) {
   const can = !!cfg.url && !existing;
   $('enSrv').classList.toggle('hidden', !can);
-  if (!can) { $('enName').disabled = !!existing; return; }
+  if (!can) { $('enName').disabled = !!existing; if ($('enGender')) $('enGender').classList.add('hidden'); return; }
   if (!keepCheck) $('enToSrv').checked = true;
   const on = $('enToSrv').checked, registered = !!cfg.token;
   $('enSrvFields').classList.toggle('hidden', !on || registered);
+  if ($('enGender')) $('enGender').classList.toggle('hidden', !on || registered);  // v54: ask gender when creating a new profile
   if (on && registered) {
     $('enName').value = cfg.name || ''; $('enName').disabled = true;
     setMsg(lt('en.srvAdd', { who: cfg.name ? ` («${cfg.name}»)` : '' }));
@@ -1475,6 +1480,8 @@ async function saveEnrollServer() {
     if (!cfg.token) {
       const name = $('enName').value.trim(), key = $('enFamKey').value.trim();
       if (!name) { setMsg(lt('en.needName')); return; }
+      const gPick = gender && gender.enrollValue();
+      if (!gPick) { setMsg(tr('gen.need')); const box = $('enGender'); if (box) box.classList.remove('hidden'); return; }
       if (!consentOk() && !(await askConsent(false))) { setMsg(lt('cs.not')); return; }
       if (!key && srvOpen !== true) await checkOpenEnrollment();
       const invite = enrollMode() === 'invite' ? cleanInvite($('enInvite').value) : '';
@@ -1488,7 +1495,7 @@ async function saveEnrollServer() {
       try {
         const c = consentGet();
         r = await api.createPerson(key || null, name, $('enSrvMsg').value.trim(), $('enSrvFamily').checked ? 'family' : 'selected',
-          { consent: !!c, consentVersion: c ? c.v : '', invite, deviceId: deviceId() });
+          { consent: !!c, consentVersion: c ? c.v : '', invite, deviceId: deviceId(), gender: gPick });
       } catch (e) {
         if (e.status === 401 && e.code === 'family_key_required') { srvOpen = false; applyOpenEnrollment(); }
         if (/^invite_/.test(e.code || '')) { srvOpen = false; if (srvHealth) srvHealth.enroll_mode = 'invite'; applyOpenEnrollment(); }
@@ -1496,6 +1503,7 @@ async function saveEnrollServer() {
       }
       inviteClear(); $('enInvite').value = '';
       cfg.token = r.token; cfg.personId = r.person.id; cfg.name = r.person.name; server.saveCfg(cfg);
+      if (gender) { gender.own = (r.person && r.person.gender) || gPick; gender.markAsked(); }
       $('enFamKey').value = '';
       if (adv) showToken(r.token);   // normal users: the token stays on this phone, no technical screen
       syncServerUi();
@@ -1858,6 +1866,7 @@ async function refreshServer(verbose = false) {
     if (hasCap('pings')) { ping.accept = me.accept_pings !== false; $('srvPings').checked = ping.accept; }
     if (v34) { try { v34.fillEmergency(me); v34.syncV34Ui(); } catch (_) {} }
     if (nearby) { try { nearby.sync(); } catch (_) {} }   // v50
+    if (gender) { try { gender.own = me.gender || ''; if (me.gender) gender.markAsked(); gender.renderPage(); } catch (_) {} }
     try { maybeJoinEventCode(); } catch (_) {}
     $('srvDispOld').classList.toggle('hidden', dispMulti);
     $('srvDispOld').dataset.i18n = disp ? 'srv.old04Combo' : 'srv.old04'; $('srvDispOld').textContent = tr($('srvDispOld').dataset.i18n);
@@ -2067,8 +2076,8 @@ function openPing(personId, name) {
   const canWait = !!(v34 && hasCap('waiting') && cfg.token);
   const t = tracker.tracks.find((x) => x.personId === personId);
   if (!pingsOn() && !canWait && !(t && t.emergencyText)) return false;
-  ping.target = { personId, name };
-  $('pingTitle').textContent = sendTitle(name);
+  ping.target = { personId, name, gender: t && t.gender || '' };
+  $('pingTitle').textContent = sendTitle(name, t && t.gender);
   $('pingInfo').textContent = ''; $('pingInfo').classList.remove('bad');
   $('pingText').value = '';
   $('pingMod').classList.toggle('hidden', !canMod());
@@ -2407,14 +2416,14 @@ let meetTimer = 0;
 const MEET_SHOW_MS = 3000;
 const MEET_FADE_MS = 350;
 function meetVisible() { const el = $('meetCard'); return el && !el.classList.contains('hidden'); }
-function maybeFirstMeet(pid, name) {
+function maybeFirstMeet(pid, name, g) {
   const id = String(pid);
   if (v34) try { v34.maybeRememberMeet(pid, name); } catch (_) {}
   if (!id || metIds.has(id)) { achievements.noteMet(id); return; }
   metIds.add(id); metSave(metIds);
   achievements.noteMet(id);
   const mine = cfg.name || tr('meet.you');
-  meetQ.push({ id, name: name || '?', mine, at: Date.now() });
+  meetQ.push({ id, name: name || '?', mine, g: g || '', at: Date.now() });
   if (!meetVisible()) showMeet(meetQ.shift());
 }
 function showMeet(m) {
@@ -2424,7 +2433,7 @@ function showMeet(m) {
   clearTimeout(meetTimer);
   el.classList.remove('out');
   if ($('meetTitle')) $('meetTitle').textContent = tr('meet.title');
-  $('meetNames').textContent = tr('meet.names', { a: m.mine, b: m.name });
+  $('meetNames').textContent = tr('meet.with', { n: m.name, g: m.g || '' });
   try {
     const d = new Date(m.at);
     $('meetDate').textContent = tr('meet.date', { d: d.toLocaleDateString(locale(), { year: 'numeric', month: 'long', day: 'numeric' }) });
@@ -2716,13 +2725,26 @@ birthday = initBirthday({
 });
 window.__ar.birthday = birthday;
 try { birthday.sync(); } catch (_) {}
+gender = initGender({
+  $, api, cfg, serverOn, tr, toast, syncShot,
+  loadHealth: async () => noteHealth(await api.health()),
+  earlierPending: () => !!(
+    (nearby && serverOn() && hasCap('nearby') && flagOn('nearby') && !nearby.asked) ||
+    (birthday && birthday.available && birthday.available() && !birthday.asked)
+  ),
+});
+window.__ar.gender = gender;
+try { gender.sync(); } catch (_) {}
 applyFlags();
 // v51 + v53: the one-time questions, one at a time and never on the same open: nearby first, the birthday one next time
 async function runAsks() {
-  const had = !!(nearby && nearby.asked);
+  const hadN = !!(nearby && nearby.asked);
   if (nearby) { try { await nearby.maybeAsk(); } catch (_) {} }
-  if (nearby && !had && nearby.asked) return;   // the nearby question was just answered: leave the next one for the next open
+  if (nearby && !hadN && nearby.asked) return;   // one question per open: leave the next for the next time
+  const hadB = !!(birthday && birthday.asked);
   if (birthday) { try { await birthday.maybeAsk(); } catch (_) {} }
+  if (birthday && !hadB && birthday.asked) return;
+  if (gender) { try { await gender.maybeAsk(); } catch (_) {} }
 }
 function closePingExtras() { /* wired below */ }
 if ($('pingWait')) $('pingWait').onclick = () => { const t = ping.target; if (t && v34) { closePing(); v34.openWaitForm(t.personId, t.name); } };

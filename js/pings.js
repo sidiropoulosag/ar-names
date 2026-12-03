@@ -8,7 +8,7 @@ export const PING_TEXT_MAX = 80;
 export const CARD_MS = 5000;
 
 // «Στείλε στον Γιάννη» / «Send to Alex» / «Envoyer à Léa» (the Greek accusative heuristic lives in i18n.js)
-export function sendTitle(name) { return t('ping.sendTo', { name: String(name || '').trim() }); }
+export function sendTitle(name, gender) { return t('ping.sendTo', { name: String(name || '').trim(), g: gender || '', gender: gender || '' }); }
 
 // one-at-a-time card queue; render(item, done) shows a card and calls done() when it is gone
 export class CardQueue {

@@ -148,6 +148,15 @@
   <div class="row">
     <input id="enName" type="text" placeholder="Όνομα (π.χ. Μαρία)" data-i18n-ph="en.namePh" maxlength="40" autocomplete="off">
   </div>
+  <div id="enGender" class="gender-pick hidden" role="radiogroup" aria-label="Φύλο" data-i18n-aria="gen.aria">
+    <p class="small" data-i18n="gen.ask">Για να λέμε σωστά τα κείμενα (π.χ. «ο Νίκος» ή «η Μαρία»), διάλεξε:</p>
+      <div class="gender-btns">
+        <button type="button" role="radio" data-g="m" data-i18n="gen.m">Άντρας</button>
+        <button type="button" role="radio" data-g="f" data-i18n="gen.f">Γυναίκα</button>
+        <button type="button" role="radio" data-g="x" data-i18n="gen.x">Δεν θέλω να πω</button>
+      </div>
+    <p id="enGenMsg" class="small" aria-live="polite"></p>
+  </div>
   <div id="enSrv" class="hidden">
     <label class="setting check"><input id="enToSrv" type="checkbox"> <span data-i18n="en.toSrv">☁️ Καταχώριση του εαυτού μου στο δίκτυο</span></label>
     <div id="enSrvFields">
@@ -223,6 +232,18 @@
   <section class="spage" data-page="profile">
     <p id="srvInfo" class="small"></p>
     <div class="me-only">
+      <div id="genBox" class="scard">
+        <p class="small" data-i18n="gen.ask">Για να λέμε σωστά τα κείμενα (π.χ. «ο Νίκος» ή «η Μαρία»), διάλεξε:</p>
+        <div id="genPick" class="gender-pick" role="radiogroup" aria-label="Φύλο" data-i18n-aria="gen.aria">
+      <div class="gender-btns">
+        <button type="button" role="radio" data-g="m" data-i18n="gen.m">Άντρας</button>
+        <button type="button" role="radio" data-g="f" data-i18n="gen.f">Γυναίκα</button>
+        <button type="button" role="radio" data-g="x" data-i18n="gen.x">Δεν θέλω να πω</button>
+      </div>
+        </div>
+        <p id="genMsg" class="msg" aria-live="polite"></p>
+        <p class="small" data-i18n="gen.about">Το βλέπεις μόνο εσύ. Δεν εμφανίζεται ως ετικέτα σε κανέναν άλλον· χρησιμεύει μόνο για να λέμε σωστά «ο» ή «η» στα κείμενα. Το αλλάζεις όποτε θες.</p>
+      </div>
       <button id="profSetup" type="button" class="wide" data-i18n="su.rerun">🪄 Οδηγός βήμα-βήμα: αντικείμενο και μήνυμα</button>
       <h3 id="dispTitle">Τι βλέπουν οι άλλοι πάνω από το κεφάλι μου</h3>
       <p id="dispHint" class="small disp-only" data-i18n="disp.hint1">Διάλεξε ένα από τα τρία.</p>
@@ -711,6 +732,25 @@
       <button id="nearAskYes" type="button" class="primary" data-i18n="near.askYes">Ναι</button>
     </div>
     <button id="nearAskOk" type="button" class="primary big hidden" data-i18n="near.askOk">Εντάξει</button>
+  </div>
+</div>
+
+<!-- v54: one-time gender choice (optional, skippable) — for grammar only -->
+<div id="genAsk" class="sheet center hidden" role="dialog" aria-modal="true" aria-labelledby="genAskTitle">
+  <div class="card cs-card">
+    <h2 id="genAskTitle" data-i18n="gen.askTitle">Πώς να σε λέμε στα κείμενα;</h2>
+    <p data-i18n="gen.askBody">Για να μην γράφει η εφαρμογή «του/της», διάλεξε πώς να σε προσφωνούμε στα κείμενα. Δεν εμφανίζεται ως ετικέτα σε κανέναν. Μπορείς να πεις «Δεν θέλω να πω», ή «Όχι τώρα» και να το αλλάξεις αργότερα από Ρυθμίσεις → Το προφίλ μου.</p>
+    <div id="genAskPick" class="gender-pick" role="radiogroup" aria-label="Φύλο" data-i18n-aria="gen.aria">
+      <div class="gender-btns">
+        <button type="button" role="radio" data-g="m" data-i18n="gen.m">Άντρας</button>
+        <button type="button" role="radio" data-g="f" data-i18n="gen.f">Γυναίκα</button>
+        <button type="button" role="radio" data-g="x" data-i18n="gen.x">Δεν θέλω να πω</button>
+      </div>
+    </div>
+    <p id="genAskMsg" class="small" aria-live="polite"></p>
+    <div class="row cs-row">
+      <button id="genAskNo" type="button" data-i18n="gen.askNo">Όχι τώρα</button>
+    </div>
   </div>
 </div>
 

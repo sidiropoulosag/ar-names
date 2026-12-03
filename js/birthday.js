@@ -7,7 +7,7 @@
 // The server never sends anyone's birth date to other people: only «birthday today» flags and names.
 const ASK_KEY = 'ar-bday-asked';     // the one-time question was answered (save or «not now»)
 const SEEN_KEY = 'ar-bday-seen';     // { d:'YYYY-MM-DD', ids:[...], list:true } — what was already celebrated today (this device)
-const BLOCKING = ['setup', 'consentSheet', 'gate', 'langPick', 'people', 'helpSheet', 'enroll', 'privSheet', 'delSheet', 'tutSheet', 'tokSheet', 'nearAsk'];
+const BLOCKING = ['setup', 'consentSheet', 'gate', 'langPick', 'people', 'helpSheet', 'enroll', 'privSheet', 'delSheet', 'tutSheet', 'tokSheet', 'nearAsk', 'genAsk'];
 const SHOW_MS = 6500;
 const CONFETTI = ['#ffd166', '#ef476f', '#06d6a0', '#4cc9f0', '#f78c6b', '#c77dff'];
 
@@ -179,12 +179,12 @@ export function initBirthday({ $, api, cfg, hasCap, flagOn, serverOn, tr, toast,
   function enqueue(item) { if (visible()) queue.push(item); else show(item); }
 
   // A recognised member (called from the camera loop): once per person per day, only when the server flagged it.
-  function noteFace(pid, name, isSelf) {
+  function noteFace(pid, name, isSelf, g) {
     if (!pid || !flagOn('birthdays') || !hasCap('birthdays')) return false;
     const seen = loadSeen(), id = isSelf ? 'me' : String(pid);
     if (seen.ids.includes(id)) return false;
     seen.ids.push(id); saveSeen(seen);
-    enqueue({ text: isSelf ? tr('bday.self', { n: name || cfg.name || '' }) : tr('bday.card', { n: name || '?' }) });
+    enqueue({ text: isSelf ? tr('bday.self', { n: name || cfg.name || '' }) : tr('bday.card', { n: name || '?', g: g || '' }) });
     return true;
   }
 
@@ -198,13 +198,13 @@ export function initBirthday({ $, api, cfg, hasCap, flagOn, serverOn, tr, toast,
     try { r = await api.birthdaysToday(); } catch (_) { return false; }
     const s2 = loadSeen(); s2.list = true; saveSeen(s2);
     if (!r || !r.enabled) return false;
-    const names = (r.people || []).map((p) => p.name).filter(Boolean);
+    const rows = (r.people || []).filter((p) => p && p.name);
     if (r.mine) { enqueue({ text: tr('bday.self', { n: cfg.name || '' }) }); const s3 = loadSeen(); if (!s3.ids.includes('me')) { s3.ids.push('me'); saveSeen(s3); } }
-    if (names.length) {
-      const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? ' ' + tr('bday.more', { k: names.length - 3 }) : '');
+    if (rows.length) {
+      const shown = rows.slice(0, 3).map((p) => tr('bday.who', { n: p.name, g: p.gender || '' })).join(', ') + (rows.length > 3 ? ' ' + tr('bday.more', { k: rows.length - 3 }) : '');
       enqueue({ text: tr('bday.list', { n: shown }) });
     }
-    return !!(r.mine || names.length);
+    return !!(r.mine || rows.length);
   }
 
   window.addEventListener('langchange', () => { renderPage(); fillPickers($('bdayAskDay'), $('bdayAskMon')); });

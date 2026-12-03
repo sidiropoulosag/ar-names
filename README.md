@@ -2,7 +2,7 @@
 
 [English below](#english)
 
-**Έκδοση εφαρμογής:** v53 · **Άνοιγμα:** https://sidiropoulosag.github.io/ar-names/
+**Έκδοση εφαρμογής:** v54 · **Άνοιγμα:** https://sidiropoulosag.github.io/ar-names/
 
 Το **Noera** είναι εφαρμογή στο κινητό (PWA) που ανοίγει την κάμερα και, όταν αναγνωρίσει κάποιον που έχει καταχωριστεί, δείχνει το **όνομά του με τρισδιάστατα γράμματα** πάνω από το κεφάλι του — και μπορεί να δείχνει μήνυμα, αστείο 3D αντικείμενο ή φίλτρο. Δουλεύει για **πολλά πρόσωπα μαζί** στην οθόνη (έως 12).
 
@@ -203,6 +203,8 @@
 
 Από την **v25** και μετά ο κώδικας της εφαρμογής φορτώνεται **network-first**: στο **πρώτο άνοιγμα** μετά από δημοσίευση παίρνεις τη νέα έκδοση (χωρίς διπλό άνοιγμα). Αν η σελίδα μείνει ανοιχτή ενώ βγαίνει νέα έκδοση, γίνεται ήσυχη ανανέωση όταν δεν σε διακόπτει (ή εμφανίζεται μικρή μπάρα «Νέα έκδοση»). **Offline** χρησιμοποιείται η τελευταία έκδοση που έχει αποθηκευτεί στην προσωρινή μνήμη (service worker).
 
+**v54:** προαιρετική επιλογή φύλου στο προφίλ («Άντρας», «Γυναίκα», «Δεν θέλω να πω»), ώστε τα ελληνικά κείμενα να λένε σωστά «ο Νίκος» / «η Μαρία» αντί για «του/της». Ρωτιέται στην πρώτη καταχώριση· οι υπάρχοντες χρήστες μία φορά, ήπια, με «Όχι τώρα»· αλλάζει όποτε θες από Ρυθμίσεις → Το προφίλ μου. Δεν εμφανίζεται ως ετικέτα σε κανέναν άλλον, μόνο για τη γραμματική (και στα αγγλικά/γαλλικά/γερμανικά: he/she/they, il/elle, er/sie). Τα γενέθλια γράφουν π.χ. «Σήμερα έχει γενέθλια ο Νίκος!». Απαιτεί server 0.12.1.
+
 **v53:** δύο νέα (απαιτούν server 0.12.0). **(1) Διακόπτες λειτουργιών:** ο διαχειριστής ανοίγει/κλείνει προαιρετικές λειτουργίες για όλους από τον Πίνακα ελέγχου (κινητό ή PC), χωρίς νέα έκδοση: κοντινά μέλη, γενέθλια, φίλτρα, 3D αντικείμενα, στυλ γραμμάτων, χαιρετισμοί, μηνύματα που περιμένουν, ήχος, κάρτα «Γνωριστήκατε», επιτεύγματα, εκδηλώσεις, οδηγοί, φωτογραφία οθόνης, ειδοποιήσεις εξαφάνισης, κάρτα έκτακτης ανάγκης. Η εφαρμογή τους διαβάζει στην εκκίνηση, κάθε 5 λεπτά και όταν ξαναγυρίσει στην οθόνη· κρύβει ό,τι έχει κλείσει και σταματά τις σχετικές κλήσεις δικτύου (π.χ. δεν στέλνεται τοποθεσία όταν τα «Κοντινά» είναι κλειστά). Όλα είναι ανοιχτά από προεπιλογή· η αναγνώριση και τα ονόματα δεν κλείνουν ποτέ. Νέο αρχείο `js/features.js`. **(2) Γενέθλια (προαιρετικά):** Ρυθμίσεις → Γενέθλια: ημέρα και μήνας (όχι χρονιά) και διακόπτης «Μοιράζομαι τα γενέθλιά μου» — κλειστά και κενά από προεπιλογή, διαγράφονται όποτε θες. Μία φορά ρωτάει ήπια (μετά την ερώτηση για τα κοντινά, ποτέ την ίδια στιγμή), με «Όχι τώρα». Όταν αναγνωρίσεις μέλος που έχει γενέθλια σήμερα και το μοιράζεται, εμφανίζεται **κάτω στην οθόνη** (όχι πάνω από το κεφάλι) μια κάρτα με λίγο κομφετί «Σήμερα είναι τα γενέθλια του/της …!» — μία φορά τη μέρα για κάθε άτομο· και μία ήσυχη κάρτα όταν ανοίγεις την εφαρμογή με όσους γιορτάζουν σήμερα. Ο server δεν στέλνει ποτέ ημερομηνία σε άλλους, μόνο «σήμερα έχει γενέθλια». Νέο αρχείο `js/birthday.js`.
 
 **v52:** διόρθωση: ένα μικρό emoji/φίλτρο (π.χ. το κίτρινο πρόσωπο πάνω από ένα όνομα) μπορούσε να μείνει κολλημένο στην κάμερα αφού το πρόσωπο είχε φύγει. Τώρα κάθε τέτοιο στοιχείο αφαιρείται μόλις χαθεί το πρόσωπο, και επίσης όταν αλλάζεις κάμερα ή η εφαρμογή πάει στο παρασκήνιο.
@@ -287,7 +289,7 @@
 <a id="english"></a>
 # Noera — 3D name labels above recognised faces
 
-**App version:** v53 · **Open:** https://sidiropoulosag.github.io/ar-names/
+**App version:** v54 · **Open:** https://sidiropoulosag.github.io/ar-names/
 
 **Noera** is a phone PWA: point the camera at people who enrolled, and their **name appears as 3D lettering** above their head (optional message, 3D object, or funny filter). Up to **12 faces** at once.
 
@@ -480,6 +482,8 @@ The family administrator runs the server (the `ar-names-pc` package, version **0
 ## Updates
 
 From **v25** onward, app code is **network-first**: you get a new published version on the **first open** (no double open). If the page stays open during a publish, it reloads when safe or shows a small update bar. **Offline** uses the last cached version.
+
+**v54:** optional gender on the profile (“Man”, “Woman”, “Prefer not to say”), so texts can use the right words instead of “his/her”. Asked when you first create a profile; existing users are asked once, gently, with “Not now”; you can change it anytime in Settings → My profile. It is never shown to others as a label, only used for grammar (he/she/they, il/elle, er/sie, and in Greek «ο Νίκος» / «η Μαρία»). Birthday cards now say e.g. “Today is his birthday: Nikos!”. Needs server 0.12.1.
 
 **v53:** two new things (need server 0.12.0). **(1) Feature switches:** the administrator turns optional features on/off for everyone from the dashboard (phone or PC), with no new release: nearby members, birthdays, filters, 3D objects, text styles, greetings, waiting messages, chime, the “You met” card, achievements, events, tutorials, screenshot button, missing-person alerts, emergency card. The app reads the switches at start, every 5 minutes and when it returns to the screen; it hides whatever is off and stops the related network calls (for example no location is sent while Nearby is off). Everything is on by default; recognition and names can never be switched off. New file `js/features.js`. **(2) Birthdays (optional):** Settings → Birthdays: day and month (no year) and a “Share my birthday” switch — empty and off by default, deletable anytime. It asks gently once (after the nearby question, never at the same moment), with “Not now”. When you recognise a member whose birthday is today and who shares it, a card with a little confetti appears **at the bottom of the screen** (not above the head): “Today is …’s birthday!” — once a day per person; plus one quiet card when you open the app listing who is celebrating today. The server never sends a date to other people, only “birthday today”. New file `js/birthday.js`.
 

@@ -137,6 +137,7 @@ export class Api {
     if (extra.consent) { f.append('consent', '1'); f.append('consent_version', extra.consentVersion || '1'); }
     if (extra.invite) f.append('invite', extra.invite);
     if (extra.deviceId) f.append('device_id', extra.deviceId);
+    if (extra.gender) f.append('gender', extra.gender);
     return this.req('POST', '/people', { form: f, familyKey, auth: false });
   }
   addFrame(pid, pose, blob) {

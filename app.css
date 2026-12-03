@@ -537,3 +537,14 @@ body.a11y-contrast .near-badge{background:#111;border:2px solid #fff}
 @media (prefers-reduced-motion: reduce){.bday-card,.bday-ico{animation:none}.bday-conf{display:none}}
 body.a11y-large .bday-txt{font-size:21px}
 body.a11y-contrast .bday-card{background:#111;border:2px solid #fff}
+
+
+/* v54: gender choice (enrolment, Settings, one-time question) */
+.gender-pick{margin:8px 0}
+.gender-btns{display:flex;flex-wrap:wrap;gap:8px}
+.gender-btns button{flex:1 1 30%;min-width:110px;min-height:48px;font-size:16px;font-weight:700;border-radius:14px;border:2px solid rgba(255,255,255,.22);background:#0f2236;color:#fff;padding:10px 12px}
+.gender-btns button.sel,.gender-btns button[aria-checked="true"]{border-color:#4cc9f0;background:#1a3a5c;box-shadow:0 0 0 3px rgba(76,201,240,.25)}
+#genAsk{z-index:44;justify-content:center;align-items:center;overflow-y:auto}
+#genAsk .card{text-align:left;background:#12233a;border-radius:18px;margin:12px;max-width:440px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#genAsk h2{margin:0 0 10px;font-size:21px}
+#genAsk .cs-row{margin-top:10px}

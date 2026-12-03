@@ -62,13 +62,15 @@ D.el = {
   'ping.title': 'Στείλε',
   'ping.ph': 'Γράψε κάτι σύντομο…',
   'ping.send': 'Αποστολή',
-  'ping.sendTo': (p) => {   // simple Greek accusative heuristic
-    const n = (p.name || '').trim(), parts = n.split(/\s+/), first = parts[0] || '', low = first.toLowerCase();
-    if (/[α-ωά-ώ]/i.test(first)) {
-      if (/[οηα][ςσ]$|[όήά][ςσ]$/.test(low) && first.length > 2) return 'Στείλε στον ' + [first.slice(0, -1), ...parts.slice(1)].join(' ');
-      if (/[αηωάήώ]$/.test(low)) return 'Στείλε στην ' + n;
+  'ping.sendTo': (p) => {
+    const n = (p.name || '').trim(), g = p.g || p.gender || '';
+    if (g === 'm') {
+      const parts = n.split(/\s+/), first = parts[0] || '';
+      const acc = (/[ςσ]$/i.test(first) && first.length > 2) ? [first.slice(0, -1), ...parts.slice(1)].join(' ') : n;
+      return 'Στείλε στον ' + acc;
     }
-    return 'Στείλε στον/στην ' + n;
+    if (g === 'f') return 'Στείλε στην ' + n;
+    return 'Στείλε μήνυμα: ' + n;
   },
   'ping.sendEmoji': 'Στείλε {em}',
   'ping.self': 'Αυτός είσαι εσύ 🙂',
@@ -3219,7 +3221,7 @@ Object.assign(D.el, {
   "bday.list": "Σήμερα γιορτάζουν: {n}",
   "bday.more": "και άλλοι {k}",
   "help.cat.bday": "🎂 Γενέθλια",
-  "help.body.bday": "Ρυθμίσεις → Γενέθλια: διάλεξε ημέρα και μήνα (όχι χρονιά) και άνοιξε το «Μοιράζομαι τα γενέθλιά μου». Είναι προαιρετικό και κλειστό από μόνο του.\nΌταν ένα μέλος που το έχει ανοίξει έχει γενέθλια και το αναγνωρίσεις με την κάμερα, εμφανίζεται κάτω στην οθόνη μια όμορφη κάρτα «Σήμερα είναι τα γενέθλια του/της…», μία φορά τη μέρα για κάθε άτομο. Μια φορά τη μέρα, όταν ανοίξεις την εφαρμογή, μπορεί να δεις και μια ήσυχη κάρτα με όσους γιορτάζουν σήμερα.\nΚανείς δεν βλέπει την ημερομηνία σου, μόνο ότι σήμερα είναι τα γενέθλιά σου — και μόνο αν το μοιράζεσαι. Τη σβήνεις όποτε θες.",
+  "help.body.bday": "Ρυθμίσεις → Γενέθλια: διάλεξε ημέρα και μήνα (όχι χρονιά) και άνοιξε το «Μοιράζομαι τα γενέθλιά μου». Είναι προαιρετικό και κλειστό από μόνο του.\nΌταν ένα μέλος που το έχει ανοίξει έχει γενέθλια και το αναγνωρίσεις με την κάμερα, εμφανίζεται κάτω στην οθόνη μια όμορφη κάρτα «Σήμερα έχει γενέθλια ο Νίκος!» ή «η Μαρία», μία φορά τη μέρα για κάθε άτομο. Μια φορά τη μέρα, όταν ανοίξεις την εφαρμογή, μπορεί να δεις και μια ήσυχη κάρτα με όσους γιορτάζουν σήμερα.\nΚανείς δεν βλέπει την ημερομηνία σου, μόνο ότι σήμερα είναι τα γενέθλιά σου — και μόνο αν το μοιράζεσαι. Τη σβήνεις όποτε θες.",
 });
 Object.assign(D.en, {
   "m.bday": "Birthdays",
@@ -3313,4 +3315,116 @@ Object.assign(D.de, {
   "bday.more": "und {k} weitere",
   "help.cat.bday": "🎂 Geburtstage",
   "help.body.bday": "Einstellungen → Geburtstage: Wähle Tag und Monat (kein Jahr) und schalte „Meinen Geburtstag teilen“ ein. Es ist freiwillig und standardmäßig aus.\nWenn ein Mitglied, das es eingeschaltet hat, Geburtstag hat und du es mit der Kamera erkennst, erscheint unten auf dem Bildschirm eine hübsche Karte: „Heute hat … Geburtstag“, einmal am Tag für jede Person. Einmal am Tag beim Öffnen der App siehst du vielleicht auch eine ruhige Karte mit allen, die heute feiern.\nNiemand sieht dein Datum, nur dass heute dein Geburtstag ist — und nur wenn du es teilst. Du kannst es jederzeit löschen.",
+});
+
+// v54: gender choice (grammar only) + gendered third-person phrases
+Object.assign(D.el, {
+  "gen.aria": "Φύλο (για τη γραμματική των κειμένων)",
+  "gen.ask": "Για να λέμε σωστά τα κείμενα (π.χ. «ο Νίκος» ή «η Μαρία»), διάλεξε:",
+  "gen.m": "Άντρας",
+  "gen.f": "Γυναίκα",
+  "gen.x": "Δεν θέλω να πω",
+  "gen.need": "Διάλεξε μία από τις τρεις επιλογές. Μπορείς να πεις «Δεν θέλω να πω».",
+  "gen.needServer": "Χρειάζεται σύνδεση με το προφίλ σου.",
+  "gen.saving": "Αποθήκευση…",
+  "gen.saved": "Αποθηκεύτηκε. Το βλέπεις μόνο εσύ· χρησιμεύει μόνο για τα κείμενα.",
+  "gen.saveFail": "Δεν μπόρεσα να το αποθηκεύσω τώρα. Δοκίμασε ξανά σε λίγο.",
+  "gen.about": "Το βλέπεις μόνο εσύ. Δεν εμφανίζεται ως ετικέτα σε κανέναν άλλον· χρησιμεύει μόνο για να λέμε σωστά «ο» ή «η» στα κείμενα. Το αλλάζεις όποτε θες.",
+  "gen.askTitle": "Πώς να σε λέμε στα κείμενα;",
+  "gen.askBody": "Για να μην γράφει η εφαρμογή «του/της», διάλεξε πώς να σε προσφωνούμε στα κείμενα. Δεν εμφανίζεται ως ετικέτα σε κανέναν. Μπορείς να πεις «Δεν θέλω να πω», ή «Όχι τώρα» και να το αλλάξεις αργότερα από Ρυθμίσεις → Το προφίλ μου.",
+  "gen.askNo": "Όχι τώρα",
+  "gen.askToast": "Αποθηκεύτηκε. Το αλλάζεις όποτε θες από Ρυθμίσεις → Το προφίλ μου.",
+});
+Object.assign(D.en, {
+  "gen.aria": "Gender (used only for wording)",
+  "gen.ask": "So the app can use the right words (he / she / they), please choose:",
+  "gen.m": "Man",
+  "gen.f": "Woman",
+  "gen.x": "Prefer not to say",
+  "gen.need": "Please choose one of the three options. “Prefer not to say” is fine.",
+  "gen.needServer": "This needs a connection to your profile.",
+  "gen.saving": "Saving…",
+  "gen.saved": "Saved. Only you see this; it is used only for wording.",
+  "gen.saveFail": "I could not save it just now. Please try again in a moment.",
+  "gen.about": "Only you see this. It is never shown to others as a label; it is only used so texts can say he, she or they. You can change it anytime.",
+  "gen.askTitle": "How should texts refer to you?",
+  "gen.askBody": "So the app can use “he”, “she” or “they” correctly, please choose. This is never shown to anyone as a label. You can pick “Prefer not to say”, or “Not now” and change it later in Settings → My profile.",
+  "gen.askNo": "Not now",
+  "gen.askToast": "Saved. You can change it anytime in Settings → My profile.",
+});
+Object.assign(D.fr, {
+  "gen.aria": "Genre (uniquement pour le wording)",
+  "gen.ask": "Pour que l’appli emploie les bons mots (il / elle), choisis :",
+  "gen.m": "Homme",
+  "gen.f": "Femme",
+  "gen.x": "Je préfère ne pas le dire",
+  "gen.need": "Choisis l’une des trois options. « Je préfère ne pas le dire » convient.",
+  "gen.needServer": "Il faut une connexion à ton profil.",
+  "gen.saving": "Enregistrement…",
+  "gen.saved": "Enregistré. Toi seul le vois ; cela sert uniquement au wording.",
+  "gen.saveFail": "Je n’ai pas pu l’enregistrer à l’instant. Réessaie dans un moment.",
+  "gen.about": "Toi seul le vois. Cela n’apparaît jamais comme une étiquette pour les autres ; cela sert seulement à dire « il » ou « elle » dans les textes. Tu peux le modifier à tout moment.",
+  "gen.askTitle": "Comment parler de toi dans les textes ?",
+  "gen.askBody": "Pour que l’appli emploie « il » ou « elle » correctement, choisis une option. Cela n’apparaît jamais comme une étiquette. Tu peux dire « Je préfère ne pas le dire », ou « Pas maintenant » et le changer plus tard dans Réglages → Mon profil.",
+  "gen.askNo": "Pas maintenant",
+  "gen.askToast": "Enregistré. Tu peux le modifier à tout moment dans Réglages → Mon profil.",
+});
+Object.assign(D.de, {
+  "gen.aria": "Geschlecht (nur für die Formulierung)",
+  "gen.ask": "Damit die App die richtigen Wörter verwendet (er / sie), bitte wählen:",
+  "gen.m": "Mann",
+  "gen.f": "Frau",
+  "gen.x": "Möchte ich nicht sagen",
+  "gen.need": "Bitte wähle eine der drei Optionen. „Möchte ich nicht sagen“ ist in Ordnung.",
+  "gen.needServer": "Dafür braucht es eine Verbindung zu deinem Profil.",
+  "gen.saving": "Wird gespeichert…",
+  "gen.saved": "Gespeichert. Nur du siehst das; es dient nur der Formulierung.",
+  "gen.saveFail": "Ich konnte es gerade nicht speichern. Versuche es gleich noch einmal.",
+  "gen.about": "Nur du siehst das. Es wird niemandem als Bezeichnung gezeigt; es dient nur dazu, in Texten „er“ oder „sie“ richtig zu sagen. Du kannst es jederzeit ändern.",
+  "gen.askTitle": "Wie sollen Texte von dir sprechen?",
+  "gen.askBody": "Damit die App „er“ oder „sie“ richtig verwendet, wähle bitte. Das wird niemandem als Bezeichnung gezeigt. Du kannst „Möchte ich nicht sagen“ wählen oder „Jetzt nicht“ und es später unter Einstellungen → Mein Profil ändern.",
+  "gen.askNo": "Jetzt nicht",
+  "gen.askToast": "Gespeichert. Du kannst es jederzeit unter Einstellungen → Mein Profil ändern.",
+});
+
+Object.assign(D.el, {
+  'bday.card': (p) => p.g === 'm' ? ('Σήμερα έχει γενέθλια ο ' + p.n + '!') : p.g === 'f' ? ('Σήμερα έχει γενέθλια η ' + p.n + '!') : ('Σήμερα έχει γενέθλια: ' + p.n + ' 🎂'),
+  'bday.who': (p) => p.g === 'm' ? ('ο ' + p.n) : p.g === 'f' ? ('η ' + p.n) : p.n,
+  'meet.with': (p) => p.g === 'm' ? ('Γνωριστήκατε με τον ' + (function(n){ const a=n.split(/\s+/),f=a[0]||''; return (/[ςσ]$/i.test(f)&&f.length>2)?[f.slice(0,-1),...a.slice(1)].join(' '):n; })(p.n)) : p.g === 'f' ? ('Γνωριστήκατε με την ' + p.n) : ('Γνωριστήκατε: ' + p.n),
+  'wait.phG': (p) => 'Θα το δει πάνω από το κεφάλι σου την επόμενη φορά',
+  'wait.sentG': (p) => 'Το μήνυμα θα εμφανιστεί την επόμενη φορά που σας δει ✓',
+  'saf.foundG': (p) => p.g === 'm' ? 'Τον βρήκαμε' : p.g === 'f' ? 'Την βρήκαμε' : 'Τον/την βρήκαμε',
+  'saf.sightG': (p) => p.g === 'm' ? 'Τον είδα' : p.g === 'f' ? 'Την είδα' : 'Τον/την είδα',
+  'saf.activeG': (p) => p.g === 'm' ? 'Ενεργή ειδοποίηση — όποιος τον δει με την εφαρμογή βλέπει το μήνυμά σου.' : p.g === 'f' ? 'Ενεργή ειδοποίηση — όποιος την δει με την εφαρμογή βλέπει το μήνυμά σου.' : 'Ενεργή ειδοποίηση — όποιος τον/την δει με την εφαρμογή βλέπει το μήνυμά σου.',
+});
+Object.assign(D.en, {
+  'bday.card': (p) => p.g === 'm' ? ('Today is his birthday: ' + p.n + '!') : p.g === 'f' ? ('Today is her birthday: ' + p.n + '!') : ('Today is ' + p.n + '’s birthday!'),
+  'bday.who': (p) => p.n,
+  'meet.with': (p) => p.g === 'm' ? ('You met him: ' + p.n) : p.g === 'f' ? ('You met her: ' + p.n) : ('You met ' + p.n),
+  'wait.phG': (p) => p.g === 'm' ? 'He will see it above your head next time' : p.g === 'f' ? 'She will see it above your head next time' : 'They will see it above your head next time',
+  'wait.sentG': (p) => p.g === 'm' ? 'The message will appear the next time he sees you ✓' : p.g === 'f' ? 'The message will appear the next time she sees you ✓' : 'The message will appear the next time they see you ✓',
+  'saf.foundG': (p) => p.g === 'm' ? 'We found him' : p.g === 'f' ? 'We found her' : 'We found them',
+  'saf.sightG': (p) => p.g === 'm' ? 'I saw him' : p.g === 'f' ? 'I saw her' : 'I saw them',
+  'saf.activeG': (p) => p.g === 'm' ? 'Alert is on — anyone who sees him in the app sees your message.' : p.g === 'f' ? 'Alert is on — anyone who sees her in the app sees your message.' : 'Alert is on — anyone who sees them in the app sees your message.',
+  'ping.sendTo': (p) => 'Send to ' + (p.name || ''),
+});
+Object.assign(D.fr, {
+  'bday.card': (p) => p.g === 'm' ? ('Aujourd’hui, il fête son anniversaire : ' + p.n + ' !') : p.g === 'f' ? ('Aujourd’hui, elle fête son anniversaire : ' + p.n + ' !') : ('C’est l’anniversaire de ' + p.n + ' aujourd’hui !'),
+  'bday.who': (p) => p.n,
+  'meet.with': (p) => p.g === 'm' ? ('Vous avez rencontré ' + p.n) : p.g === 'f' ? ('Vous avez rencontré ' + p.n) : ('Vous avez rencontré ' + p.n),
+  'wait.phG': (p) => p.g === 'm' ? 'Il le verra au-dessus de votre tête la prochaine fois' : p.g === 'f' ? 'Elle le verra au-dessus de votre tête la prochaine fois' : 'Cette personne le verra au-dessus de votre tête la prochaine fois',
+  'wait.sentG': (p) => p.g === 'm' ? 'Le message s’affichera la prochaine fois qu’il vous verra ✓' : p.g === 'f' ? 'Le message s’affichera la prochaine fois qu’elle vous verra ✓' : 'Le message s’affichera la prochaine fois que cette personne vous verra ✓',
+  'saf.foundG': (p) => p.g === 'm' ? 'Nous l’avons trouvé' : p.g === 'f' ? 'Nous l’avons trouvée' : 'Nous l’avons trouvé(e)',
+  'saf.sightG': (p) => p.g === 'm' ? 'Je l’ai vu' : p.g === 'f' ? 'Je l’ai vue' : 'Je l’ai vu(e)',
+  'saf.activeG': (p) => p.g === 'm' ? 'Alerte active — quiconque le voit dans l’appli voit votre message.' : p.g === 'f' ? 'Alerte active — quiconque la voit dans l’appli voit votre message.' : 'Alerte active — quiconque la voit dans l’appli voit votre message.',
+});
+Object.assign(D.de, {
+  'bday.card': (p) => p.g === 'm' ? ('Heute hat er Geburtstag: ' + p.n + '!') : p.g === 'f' ? ('Heute hat sie Geburtstag: ' + p.n + '!') : ('Heute hat ' + p.n + ' Geburtstag!'),
+  'bday.who': (p) => p.n,
+  'meet.with': (p) => p.g === 'm' ? ('Ihr habt ihn kennengelernt: ' + p.n) : p.g === 'f' ? ('Ihr habt sie kennengelernt: ' + p.n) : ('Ihr habt ' + p.n + ' kennengelernt'),
+  'wait.phG': (p) => p.g === 'm' ? 'Er sieht sie beim nächsten Mal über deinem Kopf' : p.g === 'f' ? 'Sie sieht sie beim nächsten Mal über deinem Kopf' : 'Sie sehen sie beim nächsten Mal über deinem Kopf',
+  'wait.sentG': (p) => p.g === 'm' ? 'Die Nachricht erscheint, wenn er dich das nächste Mal sieht ✓' : p.g === 'f' ? 'Die Nachricht erscheint, wenn sie dich das nächste Mal sieht ✓' : 'Die Nachricht erscheint, wenn ihr euch das nächste Mal seht ✓',
+  'saf.foundG': (p) => p.g === 'm' ? 'Wir haben ihn gefunden' : p.g === 'f' ? 'Wir haben sie gefunden' : 'Wir haben die Person gefunden',
+  'saf.sightG': (p) => p.g === 'm' ? 'Ich habe ihn gesehen' : p.g === 'f' ? 'Ich habe sie gesehen' : 'Ich habe die Person gesehen',
+  'saf.activeG': (p) => p.g === 'm' ? 'Alarm aktiv — wer ihn in der App sieht, sieht deine Nachricht.' : p.g === 'f' ? 'Alarm aktiv — wer sie in der App sieht, sieht deine Nachricht.' : 'Alarm aktiv — wer die Person in der App sieht, sieht deine Nachricht.',
 });

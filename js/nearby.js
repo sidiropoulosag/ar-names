@@ -6,7 +6,7 @@
 // most 10 minutes. Turning it off deletes it at once (if the phone is offline, the delete is retried).
 const KEY = 'ar-nearby';          // localStorage: { pid, on } — tied to the profile, so a new profile starts OFF
 const ASK_KEY = 'ar-nearby-asked';  // v51: the first-run / one-time question was answered (yes, no, or permission denied)
-const BLOCKING = ['setup', 'consentSheet', 'gate', 'langPick', 'people', 'helpSheet', 'enroll', 'privSheet', 'delSheet', 'tutSheet', 'tokSheet'];
+const BLOCKING = ['setup', 'consentSheet', 'gate', 'langPick', 'people', 'helpSheet', 'enroll', 'privSheet', 'delSheet', 'tutSheet', 'tokSheet', 'bdayAsk', 'genAsk'];
 const EVERY_MS = 60000;           // heartbeat while visible
 const MIN_GAP_MS = 20000;         // when the app becomes visible again: send at once, but not more often than this
 const STALE_MS = 150000;          // a count older than this is hidden (we are offline / have no fix)

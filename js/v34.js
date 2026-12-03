@@ -36,6 +36,13 @@ function loadJson(key, fallback) {
 }
 function saveJson(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (_) {} }
 
+function personG(pid) {
+  try {
+    const tracks = window.__ar && window.__ar.tracker && window.__ar.tracker.tracks;
+    const t = tracks && pid && tracks.find((x) => x.personId === pid);
+    return (t && t.gender) || '';
+  } catch (_) { return ''; }
+}
 export function a11yState() {
   const s = loadJson(A11Y_KEY, {}) || {};
   return { speak: !!s.speak, large: !!s.large, contrast: !!s.contrast, care: !!s.care };
@@ -173,7 +180,7 @@ async function refreshSafety() {
   renderSafetyList();
 }
 function statusLabel(st) {
-  return st === 'active' ? tr('saf.active') : st === 'pending' ? tr('saf.pending') : st === 'closed' ? tr('saf.closed') : tr('saf.inactive');
+  return st === 'active' ? tr('saf.activeG', { g: '' }) : st === 'pending' ? tr('saf.pending') : st === 'closed' ? tr('saf.closed') : tr('saf.inactive');
 }
 function renderSafetyList() {
   const box = $('safList'); box.innerHTML = '';
@@ -202,7 +209,7 @@ function renderSafetyList() {
     if (!photosOk && p.status === 'inactive') btn(tr('saf.nextPhoto'), 'primary', () => startSafetyPhotos(p));
     if (photosOk && (p.status === 'inactive' || p.status === 'pending' && false)) btn(tr('saf.askMissing'), 'primary', () => activateSafety(p));
     if (photosOk && p.status === 'inactive') btn(tr('saf.askMissing'), 'primary', () => activateSafety(p));
-    if (p.status === 'active' || p.status === 'pending') btn(tr('saf.found'), 'danger', () => foundSafety(p));
+    if (p.status === 'active' || p.status === 'pending') btn(tr('saf.foundG', { g: '' }), 'danger', () => foundSafety(p));
     box.appendChild(el);
   }
 }
@@ -241,13 +248,13 @@ async function activateSafety(p) {
   catch (e) { toast('⚠️ ' + (ctx.errMsg ? ctx.errMsg(e) : e)); }
 }
 async function foundSafety(p) {
-  if (!(await ask(tr('saf.found'), tr('saf.foundQ')))) return;
+  if (!(await ask(tr('saf.foundG', { g: '' }), tr('saf.foundQ')))) return;
   try { await api().foundSafety(p.id); await refreshSafety(); }
   catch (e) { toast('⚠️ ' + (ctx.errMsg ? ctx.errMsg(e) : e)); }
 }
 
 export async function sendSighting(sid) {
-  if (!(await ask(tr('saf.sight'), tr('saf.sightAsk')))) { toast(tr('saf.sightNo')); return; }
+  if (!(await ask(tr('saf.sightG', { g: '' }), tr('saf.sightAsk')))) { toast(tr('saf.sightNo')); return; }
   const loc = await new Promise((resolve) => {
     if (!navigator.geolocation) { resolve(null); return; }
     navigator.geolocation.getCurrentPosition(
@@ -310,6 +317,7 @@ async function refreshWaiting() {
 }
 export function openWaitForm(pid, name) {
   $('waitFor').textContent = name || '';
+  if ($('waitText')) $('waitText').placeholder = tr('wait.phG', { g: personG(pid) });
   $('waitText').value = '';
   $('waitEmoji').value = '';
   $('waitSheet').dataset.pid = pid;
@@ -325,7 +333,7 @@ async function sendWait() {
   try {
     await api().sendWaiting(pid, { text, emoji });
     closeWait();
-    toast(tr('wait.sent'));
+    toast(tr('wait.sentG', { g: personG(pid) }));
     await refreshWaiting();
   } catch (e) { toast('⚠️ ' + (ctx.errMsg ? ctx.errMsg(e) : e)); }
 }
@@ -377,7 +385,7 @@ export function tickHud(tracks, vw, vh) {
           hudEls.set('m' + t.id, el);
         }
         el.querySelector('.hud-msg').textContent = t.message || '';
-        const sb = el.querySelector('.hud-sight'); sb.textContent = tr('saf.sight');
+        const sb = el.querySelector('.hud-sight'); sb.textContent = tr('saf.sightG', { g: '' });
         sb.onclick = (e) => { e.stopPropagation(); sendSighting(t.missingId); };
         const rb = el.querySelector('.hud-rep'); rb.textContent = tr('saf.report');
         rb.onclick = (e) => { e.stopPropagation(); reportSafety(t.missingId); };

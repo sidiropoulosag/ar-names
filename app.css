@@ -505,3 +505,35 @@ body.a11y-contrast .near-badge{background:#111;border:2px solid #fff}
 #nearAsk .card{text-align:left}
 #nearAsk #nearAskOk{width:100%;justify-content:center;margin-top:8px}
 #nearAsk .cs-row{margin-top:8px}
+
+/* v53: feature switches — anything switched off by the administrator disappears */
+.ff-hide{display:none !important}
+
+/* v53: birthdays — the picker row in Settings and in the one-time question */
+.bday-row{display:flex;gap:10px;margin:10px 0}
+.bday-row select{flex:1;min-width:0;min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#0f2236;color:#fff}
+#bdayAsk .card{text-align:left}
+#bdayAsk .cs-row{margin-top:8px}
+#bdayAsk{z-index:44;justify-content:center;align-items:center;overflow-y:auto}
+#bdayAsk .card{background:#12233a;border-radius:18px;margin:12px;max-width:440px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#bdayAsk h2{margin:0 0 10px;font-size:21px}
+
+/* v53: the birthday card sits at the bottom, above the shutter — never above anybody's head */
+.bday-card{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom, 0px) + 92px);transform:translateX(-50%);z-index:19;
+  display:flex;align-items:center;gap:12px;width:max-content;max-width:min(92vw,440px);padding:12px 18px 12px 14px;cursor:pointer;
+  color:#fff;border-radius:20px;
+  background:linear-gradient(135deg,rgba(255,138,76,.92),rgba(236,72,153,.92) 55%,rgba(124,58,237,.92));
+  border:1px solid rgba(255,255,255,.35);box-shadow:0 10px 34px rgba(0,0,0,.45),0 0 0 4px rgba(255,255,255,.06);
+  animation:bdayIn .5s cubic-bezier(.2,1.2,.4,1)}
+.bday-card.hidden{display:none}
+.bday-card.out{animation:bdayOut .35s ease-in forwards}
+.bday-ico{font-size:34px;line-height:1;flex:none;animation:pcPop .8s ease-out}
+.bday-txt{font-size:clamp(16px,4.4vw,19px);font-weight:800;line-height:1.25;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.bday-conf{position:absolute;left:0;right:0;bottom:100%;height:150px;overflow:visible;pointer-events:none}
+.bday-conf i{position:absolute;top:0;border-radius:2px;opacity:0;animation:bdayConf 3s ease-in forwards}
+@keyframes bdayIn{from{opacity:0;transform:translate(-50%,24px) scale(.92)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes bdayOut{to{opacity:0;transform:translate(-50%,14px)}}
+@keyframes bdayConf{0%{opacity:0;transform:translate(0,40px) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),150px) rotate(var(--rot))}}
+@media (prefers-reduced-motion: reduce){.bday-card,.bday-ico{animation:none}.bday-conf{display:none}}
+body.a11y-large .bday-txt{font-size:21px}
+body.a11y-contrast .bday-card{background:#111;border:2px solid #fff}

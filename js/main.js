@@ -17,7 +17,10 @@ import { initAccount } from './account.js';
 import { initOnboard } from './onboard.js';
 import { createGate } from './gate.js';
 import { initNearby } from './nearby.js';
+import { flagOn, noteFlags, applyFlags } from './features.js';   // v53: feature switches (server 0.12.0)
+import { initBirthday } from './birthday.js';
 let v34 = null;
+let birthday = null;   // v53: «Γενέθλια» (js/birthday.js)
 let nearby = null;   // v50: «Κοντινά μέλη» (js/nearby.js)
 let onboard = null;   // v38 guided first-time setup (js/onboard.js)
 let account = null;   // v37 «Λογαριασμός» (js/account.js)
@@ -138,11 +141,32 @@ let caps = null; // null = unknown, else { version, features:Set }
 let srvHealth = null;   // v32: last /health answer (enroll_mode, consent_version)
 function noteHealth(h) {
   caps = { version: h.version || '', features: new Set(h.features || []) }; srvHealth = h;
+  const flagsChanged = noteFlags(h);   // v53: which optional features the administrator switched off
   try { syncMenu(); if (account) account.render(); } catch (_) {}   // v37: the «Λογαριασμός» row / buttons
   if (nearby) { try { nearby.sync(); } catch (_) {} }   // v50: the server's features are known now -> resume sharing if it was on
+  if (birthday) { try { birthday.sync(); } catch (_) {} }
+  if (flagsChanged) { try { onFlagsChanged(); } catch (_) {} }
   return h;
 }
 const hasCap = (f) => !!(caps && caps.features.has(f));
+// v53: the switches are read at start (/health), every 5 minutes while the app is open, and when it comes back to the screen.
+// A switched-off feature disappears from the menus and its network calls stop (nearby sends, pings, birthdays...).
+let flagsAt = 0;
+async function pollFlags(force) {
+  if (!cfg.url || !serverOn() || document.hidden) return;
+  if (!force && Date.now() - flagsAt < 4 * 60 * 1000) return;
+  flagsAt = Date.now();
+  try { noteHealth(await api.health(5000)); } catch (_) { /* offline: the last known switches stay */ }
+}
+setInterval(() => pollFlags(false), 5 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pollFlags(false); });
+function onFlagsChanged() {
+  applyFlags();
+  try { if (!flagOn('screenshot')) syncShot(); } catch (_) {}
+  try { syncMenu(); renderFiltPick(); if (!$('helpSheet').classList.contains('hidden')) buildHelp($('helpSearch').value); } catch (_) {}
+  try { for (const t of tracker.tracks) if (t.srv) { t.objectId = flagOn('objects3d') ? t.objectId : ''; if (!flagOn('filters')) t.filterId = ''; if (!flagOn('text_styles')) t.style = 'bold'; } } catch (_) {}
+}
+applyFlags();
 // presence heartbeat: tells the server "I'm here" so others see me as online (recognition calls count too)
 setInterval(() => {
   if (!document.hidden && cfg.url && cfg.token && hasCap('presence')) api.presence().catch(() => {});
@@ -224,7 +248,8 @@ async function boot() {
     // a new account -> the photo setup + guide; an account with a profile (restored / linked) -> straight to the camera
     if (g.newAccount || (!g.signedIn && await welcomeP === 'first')) { setFirstRunCard(true); showStartButton(); return; }   // v38: «📸 Ξεκινάμε» = camera + the guided photo setup
     await consentUpdateMaybe();   // v32: once, for people who enrolled before the consent question (never over the camera)
-    if (nearby) { try { await nearby.maybeAsk(); } catch (_) {} }   // v51: existing members who never answered the nearby question
+    await runAsks();   // v51: existing members who never answered the nearby question; v53: then (next time) the birthday one
+    setTimeout(() => { if (birthday) birthday.maybeOpenCard(); }, 3500);   // v53: once a day, a gentle «birthdays today» card
     const auto = new URLSearchParams(location.search).has('autostart') || await camAllowedP || !!(g.signedIn && g.now);   // after a sign-in just now: try the camera at once (the button shows if the browser wants a tap)
     if (auto && !camStarting && !ready) {
       window.__ar.autoStarted = true;
@@ -338,7 +363,7 @@ async function loop() {
     const r0 = performance.now();
     labels.render(tracks, vw, vh, settings.showUnknown, now);
     // «Ήχος αναγνώρισης»: one soft chime when someone new is recognised (not for '?' faces)
-    chimes.update(tracks.filter((x) => x.label && x.missed <= 3).map((x) => (x.personId ? 'p' + x.personId : 'l' + x.label)), now, settings.sound !== false);
+    chimes.update(tracks.filter((x) => x.label && x.missed <= 3).map((x) => (x.personId ? 'p' + x.personId : 'l' + x.label)), now, settings.sound !== false && flagOn('chime'));
     const rdt = performance.now() - r0; stats.renderSamples.push(rdt); if (stats.renderSamples.length > 600) stats.renderSamples.shift();
     let useLocal = true, filter = null;
     if (serverOn()) {
@@ -493,10 +518,10 @@ function viewOf(d) {
   else if (d.mode !== 'object3d' && d.text) texts.push(d.text);
   const sz = d.sizes || {};
   return { items, showName: items.includes('name'), text: texts.join('\n'),
-    objectId: items.includes('object3d') ? (d.object_id || DEFAULT_OBJECT) : '',
-    filterId: d.filter || '',
+    objectId: items.includes('object3d') && flagOn('objects3d') ? (d.object_id || DEFAULT_OBJECT) : '',
+    filterId: flagOn('filters') ? (d.filter || '') : '',
     sizes: d.sizes ? { name: +sz.name || 1, text: +sz.text || 1, object: +sz.object || 1 } : null,
-    style: d.style || 'bold' };   // 0.5.0 text style (older servers: the bold look)
+    style: flagOn('text_styles') ? (d.style || 'bold') : 'bold' };   // 0.5.0 text style (older servers: the bold look)
 }
 function dispTag(d) {
   if (!d) return '';
@@ -584,7 +609,7 @@ window.__ar.lookPv = { get on() { return lookPv.on; }, stats: lookStats, snapsho
 // ---------- v29: Settings = main menu + sub-pages ----------
 // Rows show only when their page has something to show (profile: a server is set; who / messages: my server
 // profile and a server that supports them). «‹ Πίσω» (or Esc) returns to the menu; ✕ closes as before.
-const SET_PAGES = ['main', 'people', 'profile', 'account', 'look', 'who', 'pings', 'near', 'events', 'ach', 'lang', 'privacy', 'adv', 'safety', 'a11y'];
+const SET_PAGES = ['main', 'people', 'profile', 'account', 'look', 'who', 'pings', 'near', 'events', 'ach', 'lang', 'privacy', 'adv', 'safety', 'a11y', 'bday'];
 let setPage = 'main';
 function pageAvailable(pg) {
   const me = !$('srvMe').classList.contains('hidden');
@@ -593,11 +618,13 @@ function pageAvailable(pg) {
   if (pg === 'who') return me && (!$('srvPrivBox').classList.contains('hidden') || !$('srvVisBox').classList.contains('hidden'));
   if (pg === 'pings') return me && !$('pingBox').classList.contains('hidden');
   if (pg === 'near') return !!(cfg.url && cfg.token && hasCap('nearby'));   // v50
-  if (pg === 'help' || pg === 'tutorial') return true;   // sheets opened from the menu
-  if (pg === 'events') return !!(cfg.url && cfg.token && (hasCap('events') || hasCap('groups')));
-  if (pg === 'safety') return true;   // page itself explains when a 0.9.0 server is needed
+  if (pg === 'bday') return !!(birthday && birthday.available());   // v53
+  if (pg === 'help') return true;   // sheet opened from the menu
+  if (pg === 'tutorial') return flagOn('tutorials');
+  if (pg === 'events') return !!(cfg.url && cfg.token && flagOn('events') && (hasCap('events') || hasCap('groups')));
+  if (pg === 'safety') return flagOn('safety');   // page itself explains when a 0.9.0 server is needed
   if (pg === 'a11y') return true;
-  if (pg === 'ach') return true;
+  if (pg === 'ach') return flagOn('achievements');
   return SET_PAGES.includes(pg);
 }
 function syncMenu() {
@@ -631,6 +658,7 @@ function setGo(pg) {
   if (pg === 'safety' && v34) try { v34.refreshSafety(); } catch (_) {}
   if (pg === 'pings' && v34) try { v34.refreshWaiting(); } catch (_) {}
   if (pg === 'near' && nearby) try { nearby.sync(); } catch (_) {}
+  if (pg === 'bday' && birthday) try { birthday.sync(); birthday.load(); } catch (_) {}
   if (pg === 'a11y' && v34) try { v34.applyA11y(); v34.syncV34Ui(); } catch (_) {}
 }
 for (const r of document.querySelectorAll('#people .srow')) r.onclick = () => {
@@ -994,7 +1022,7 @@ if ('serviceWorker' in navigator && !self.crossOriginIsolated) {
 // service worker announces itself; the page reloads by itself only when that cannot disturb anyone
 // (hidden, or just opened before the camera runs), otherwise it shows a small banner and reloads
 // the next time the app comes back to the foreground. Never during enrollment or while typing.
-const APP_VERSION = 'v52';   // keep in sync with CACHE in sw.js
+const APP_VERSION = 'v53';   // keep in sync with CACHE in sw.js
 
 // v40: decorative avatar images are webp, with a PNG fallback if the file fails to load
 document.querySelectorAll('img[data-png]').forEach((img) => {
@@ -1141,7 +1169,8 @@ langReady().then(() => {
     api, cfg, hasCap, toast, errMsg, saveCfg: () => server.saveCfg(cfg),
     rememberMsg: (t) => msgHistAdd('', t),
     prefill: () => ({ obj: selItems().includes('object3d') ? dispObj : '', msg: $('srvMsg').value.trim() }),
-    afterSave: async () => { try { await refreshServer(); } catch (_) {} tracker.relabel(); refreshFamily(); setStatus(lt('su.readyStatus')); if (nearby) { try { await nearby.maybeAsk(); } catch (_) {} } },
+    noObj: () => !flagOn('objects3d'),   // v53
+    afterSave: async () => { try { await refreshServer(); } catch (_) {} tracker.relabel(); refreshFamily(); setStatus(lt('su.readyStatus')); await runAsks(); },
   });
   $('profSetup').onclick = () => { closePeople(); onboard.open({ prefill: true }); };
   window.__ar.onboard = onboard;
@@ -1193,7 +1222,8 @@ function applyServerKnown(t, f) {
   t.objectId = v.objectId; t.filterId = v.filterId || ''; t.message = v.text; t.showName = v.showName; t.sizes = v.sizes; t.style = v.style;
   t.isSelf = !!f.is_self; t.acceptsPings = f.accepts_pings !== false;   // 0.6.0 (older servers: no pings cap anyway)
   if (v34) v34.applyRecognize(t, f);
-  if (t.personId && !t.isSelf) maybeFirstMeet(t.personId, t.label);
+  if (t.personId && !t.isSelf && flagOn('meet')) maybeFirstMeet(t.personId, t.label);
+  if (f.birthday_today && birthday) birthday.noteFace(t.personId, t.label, t.isSelf);   // v53: a flag only; the date never reaches this phone
   if (!t.recognisedAt) t.recognisedAt = performance.now();
   t._pendId = null; t._pendHits = 0;
 }
@@ -1499,7 +1529,7 @@ async function saveEnrollServer() {
           const g = en.guided; en.guided = false;
           await closeEnroll();
           if (g && onboard && cfg.token) onboard.open();
-          else if (nearby) { try { nearby.maybeAsk(); } catch (_) {} }
+          else runAsks();
         }
       }, 1200);
     } else {
@@ -1885,7 +1915,7 @@ let shotBusy = false;
 function cameraVisible() {
   return ready && mode === 'scan' && !!video.videoWidth && ['people', 'enroll', 'start', 'tokSheet', 'pingSheet', ...V32_SHEETS].every((id) => $(id).classList.contains('hidden'));
 }
-function syncShot() { $('btnShot').classList.toggle('hidden', !cameraVisible()); }
+function syncShot() { $('btnShot').classList.toggle('hidden', !cameraVisible() || !flagOn('screenshot')); }
 function roundRect(g, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
@@ -2421,7 +2451,7 @@ function closeMeet() {
 $('meetCard').onclick = closeMeet;
 
 // achievements UI + toast
-achievements.onUnlock((b) => showAchToast(b));
+achievements.onUnlock((b) => { if (flagOn('achievements')) showAchToast(b); });
 let achToastTimer = 0;
 function showAchToast(b) {
   const el = $('achToast');
@@ -2448,12 +2478,15 @@ function renderAch() {
 }
 
 // help sheet
-const HELP_CATS = ['photo', 'account', 'names', 'greet', 'events', 'invite', 'privacy', 'report', 'ach', 'filt', 'lang', 'install', 'safety', 'emergency', 'waiting', 'a11y', 'near', 'tutorial'];
+const HELP_CATS = ['photo', 'account', 'names', 'greet', 'events', 'invite', 'privacy', 'report', 'ach', 'filt', 'lang', 'install', 'safety', 'emergency', 'waiting', 'a11y', 'near', 'bday', 'tutorial'];
+// v53: a help section disappears when its feature is switched off by the administrator
+const HELP_FLAG = { near: 'nearby', bday: 'birthdays', filt: 'filters', ach: 'achievements', safety: 'safety', emergency: 'emergency', waiting: 'waiting', greet: 'pings', tutorial: 'tutorials', events: 'events' };
 const HELP_FAQ = ['see', 'phone', 'cam', 'del', 'greet', 'lost', 'update'];
 function buildHelp(q) {
   const qq = (q || '').trim().toLowerCase();
   const cats = $('helpCats'); cats.innerHTML = '';
   for (const id of HELP_CATS) {
+    if (HELP_FLAG[id] && !flagOn(HELP_FLAG[id])) continue;
     const title = tr('help.cat.' + id), body = tr('help.body.' + id);
     if (qq && !(title + body).toLowerCase().includes(qq)) continue;
     const d = document.createElement('div'); d.className = 'help-cat';
@@ -2491,7 +2524,7 @@ document.addEventListener('keydown', (e) => {
 
 // events / leaderboard
 let evtShare = null;
-function eventsOn() { return !!(cfg.url && cfg.token && (hasCap('events') || hasCap('groups'))); }
+function eventsOn() { return !!(cfg.url && cfg.token && flagOn('events') && (hasCap('events') || hasCap('groups'))); }
 async function refreshEvents() {
   const on = eventsOn();
   $('evtBox').classList.toggle('hidden', !on);
@@ -2675,6 +2708,22 @@ nearby = initNearby({
 });
 window.__ar.nearby = nearby;
 try { nearby.sync(); } catch (_) {}
+// v53: «Γενέθλια» (opt-in; day + month; a card at the bottom of the screen)
+birthday = initBirthday({
+  $, api, cfg, hasCap, flagOn, serverOn, tr, toast, locale, syncShot,
+  loadHealth: async () => noteHealth(await api.health()),
+  nearbyPending: () => !!(nearby && serverOn() && hasCap('nearby') && flagOn('nearby') && !nearby.asked),
+});
+window.__ar.birthday = birthday;
+try { birthday.sync(); } catch (_) {}
+applyFlags();
+// v51 + v53: the one-time questions, one at a time and never on the same open: nearby first, the birthday one next time
+async function runAsks() {
+  const had = !!(nearby && nearby.asked);
+  if (nearby) { try { await nearby.maybeAsk(); } catch (_) {} }
+  if (nearby && !had && nearby.asked) return;   // the nearby question was just answered: leave the next one for the next open
+  if (birthday) { try { await birthday.maybeAsk(); } catch (_) {} }
+}
 function closePingExtras() { /* wired below */ }
 if ($('pingWait')) $('pingWait').onclick = () => { const t = ping.target; if (t && v34) { closePing(); v34.openWaitForm(t.personId, t.name); } };
 if ($('pingMet')) $('pingMet').onclick = () => { const t = ping.target; if (t && v34) { closePing(); v34.openMetNote(t.personId, t.name); } };

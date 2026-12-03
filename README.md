@@ -2,7 +2,7 @@
 
 [English below](#english)
 
-**Έκδοση εφαρμογής:** v52 · **Άνοιγμα:** https://sidiropoulosag.github.io/ar-names/
+**Έκδοση εφαρμογής:** v53 · **Άνοιγμα:** https://sidiropoulosag.github.io/ar-names/
 
 Το **Noera** είναι εφαρμογή στο κινητό (PWA) που ανοίγει την κάμερα και, όταν αναγνωρίσει κάποιον που έχει καταχωριστεί, δείχνει το **όνομά του με τρισδιάστατα γράμματα** πάνω από το κεφάλι του — και μπορεί να δείχνει μήνυμα, αστείο 3D αντικείμενο ή φίλτρο. Δουλεύει για **πολλά πρόσωπα μαζί** στην οθόνη (έως 12).
 
@@ -194,6 +194,7 @@
 - **Ειδοποιήσεις εξαφάνισης / προφίλ ασφαλείας:** λίστα, **Έγκριση**, **Όχι**, **Αφαίρεση**, ημερομηνία λήξης, και κάθε θέαση με ώρα και τόπο. Φαίνονται και οι αναφορές σε προφίλ (μπορείς να τις τακτοποιήσεις ή να αφαιρέσεις το προφίλ). Μέχρι την έγκριση, η ειδοποίηση δεν φαίνεται σε κανέναν στην εφαρμογή.
 - **Μηνύματα που περιμένουν:** πόσα είναι, πότε λήγουν (30 ημέρες). Το κείμενο εμφανίζεται **μόνο** αν κάποιος τα ανέφερε ως υβριστικά / ακατάλληλα. Μπορείς να διαγράψεις ένα μήνυμα.
 - **Κάρτες έκτακτης ανάγκης:** κανόνες (κλειστή από προεπιλογή, όριο 280 χαρακτήρες) και πόσοι τις έχουν ανοίξει. Το **ιατρικό κείμενο δεν εμφανίζεται** στον πίνακα, εκτός αν υπάρχει ανοιχτή αναφορά και χρειάζεται έλεγχος.
+- **Λειτουργίες της εφαρμογής (0.12.0):** στον Πίνακα ελέγχου (στο κινητό και στο PC), στο τμήμα **«🎛 Λειτουργίες της εφαρμογής»**, κάθε προαιρετική λειτουργία έχει ένα μεγάλο κουμπί **ΝΑΙ ✓ / ΟΧΙ**. Πατάς «ΟΧΙ» (με επιβεβαίωση) και κλείνει για όλους· πατάς ξανά και ανοίγει. Οι εφαρμογές το μαθαίνουν σε λίγα λεπτά, χωρίς νέα έκδοση. Η ίδια λίστα υπάρχει και στο `/admin` (με το οικογενειακό κλειδί). Η κατάσταση αποθηκεύεται στη βάση και μένει μετά από επανεκκίνηση· η αναγνώριση και τα ονόματα δεν κλείνουν.
 - **`admin-windows.bat`** κάνει τα ίδια με εντολές, π.χ. `status`, `missing`, `approve 3`, `waiting`, `waiting-reports`, `delete-waiting 8`, `emergency`. Χωρίς όρισμα δείχνει τη βοήθεια. Λεπτομέρειες εγκατάστασης / ενημέρωσης: το αρχείο **ΟΔΗΓΙΕΣ.md** μέσα στο zip.
 
 ---
@@ -201,6 +202,8 @@
 ## Ανανεώσεις
 
 Από την **v25** και μετά ο κώδικας της εφαρμογής φορτώνεται **network-first**: στο **πρώτο άνοιγμα** μετά από δημοσίευση παίρνεις τη νέα έκδοση (χωρίς διπλό άνοιγμα). Αν η σελίδα μείνει ανοιχτή ενώ βγαίνει νέα έκδοση, γίνεται ήσυχη ανανέωση όταν δεν σε διακόπτει (ή εμφανίζεται μικρή μπάρα «Νέα έκδοση»). **Offline** χρησιμοποιείται η τελευταία έκδοση που έχει αποθηκευτεί στην προσωρινή μνήμη (service worker).
+
+**v53:** δύο νέα (απαιτούν server 0.12.0). **(1) Διακόπτες λειτουργιών:** ο διαχειριστής ανοίγει/κλείνει προαιρετικές λειτουργίες για όλους από τον Πίνακα ελέγχου (κινητό ή PC), χωρίς νέα έκδοση: κοντινά μέλη, γενέθλια, φίλτρα, 3D αντικείμενα, στυλ γραμμάτων, χαιρετισμοί, μηνύματα που περιμένουν, ήχος, κάρτα «Γνωριστήκατε», επιτεύγματα, εκδηλώσεις, οδηγοί, φωτογραφία οθόνης, ειδοποιήσεις εξαφάνισης, κάρτα έκτακτης ανάγκης. Η εφαρμογή τους διαβάζει στην εκκίνηση, κάθε 5 λεπτά και όταν ξαναγυρίσει στην οθόνη· κρύβει ό,τι έχει κλείσει και σταματά τις σχετικές κλήσεις δικτύου (π.χ. δεν στέλνεται τοποθεσία όταν τα «Κοντινά» είναι κλειστά). Όλα είναι ανοιχτά από προεπιλογή· η αναγνώριση και τα ονόματα δεν κλείνουν ποτέ. Νέο αρχείο `js/features.js`. **(2) Γενέθλια (προαιρετικά):** Ρυθμίσεις → Γενέθλια: ημέρα και μήνας (όχι χρονιά) και διακόπτης «Μοιράζομαι τα γενέθλιά μου» — κλειστά και κενά από προεπιλογή, διαγράφονται όποτε θες. Μία φορά ρωτάει ήπια (μετά την ερώτηση για τα κοντινά, ποτέ την ίδια στιγμή), με «Όχι τώρα». Όταν αναγνωρίσεις μέλος που έχει γενέθλια σήμερα και το μοιράζεται, εμφανίζεται **κάτω στην οθόνη** (όχι πάνω από το κεφάλι) μια κάρτα με λίγο κομφετί «Σήμερα είναι τα γενέθλια του/της …!» — μία φορά τη μέρα για κάθε άτομο· και μία ήσυχη κάρτα όταν ανοίγεις την εφαρμογή με όσους γιορτάζουν σήμερα. Ο server δεν στέλνει ποτέ ημερομηνία σε άλλους, μόνο «σήμερα έχει γενέθλια». Νέο αρχείο `js/birthday.js`.
 
 **v52:** διόρθωση: ένα μικρό emoji/φίλτρο (π.χ. το κίτρινο πρόσωπο πάνω από ένα όνομα) μπορούσε να μείνει κολλημένο στην κάμερα αφού το πρόσωπο είχε φύγει. Τώρα κάθε τέτοιο στοιχείο αφαιρείται μόλις χαθεί το πρόσωπο, και επίσης όταν αλλάζεις κάμερα ή η εφαρμογή πάει στο παρασκήνιο.
 
@@ -284,7 +287,7 @@
 <a id="english"></a>
 # Noera — 3D name labels above recognised faces
 
-**App version:** v52 · **Open:** https://sidiropoulosag.github.io/ar-names/
+**App version:** v53 · **Open:** https://sidiropoulosag.github.io/ar-names/
 
 **Noera** is a phone PWA: point the camera at people who enrolled, and their **name appears as 3D lettering** above their head (optional message, 3D object, or funny filter). Up to **12 faces** at once.
 
@@ -468,6 +471,7 @@ The family administrator runs the server (the `ar-names-pc` package, version **0
 - **`dashboard-windows.bat`** opens the **control panel** on that same computer (large buttons, plain Greek, no key on the page). **`dashboard-online-windows.bat`** opens the same panel for the online server, with a double-click from the family folder; the key is never placed in the address bar. **`phone-login-windows.bat`** shows a QR code (valid 10 minutes, one use) so you can open the panel on a phone without the family key leaving the PC. **`backup-online-windows.bat`** downloads the latest database backup into the family folder; optionally **`autobackup-windows.bat`** does that every week. At the top is a clear status overview: how many people are enrolled / active / online, open reports, pending and active missing-person alerts, waiting messages, and how many emergency cards are in use.
 - **Missing-person alerts / safety profiles:** list them, **Approve**, **No**, or **Remove**; see the expiry date and each sighting with time and location; review reports on a profile (mark them handled, or remove the profile). Until approval, the alert is shown to nobody in the app.
 - **Waiting messages:** counts and expiry (30 days). Message text is shown **only** when someone has reported a message as abusive / inappropriate. You can delete a message.
+- **App features (0.12.0):** on the dashboard (phone and PC), in the **“🎛 App features”** section, every optional feature has a big **YES ✓ / NO** button. Tap “NO” (with a confirmation) and it is switched off for everyone; tap again to switch it on. Apps learn it within a few minutes, with no new release. The same list is on `/admin` (with the family key). The state is stored in the database and survives restarts; recognition and names are never switched off.
 - **Emergency cards:** the rules (off by default, 280-character limit) and how many people have turned one on. **Medical text is not shown** on the dashboard, unless there is an open report that needs moderation.
 - **`admin-windows.bat`** does the same from the command line, e.g. `status`, `missing`, `approve 3`, `waiting`, `waiting-reports`, `delete-waiting 8`, `emergency`. With no argument it prints help. Install / update steps are in **ΟΔΗΓΙΕΣ.md** inside the zip.
 
@@ -476,6 +480,8 @@ The family administrator runs the server (the `ar-names-pc` package, version **0
 ## Updates
 
 From **v25** onward, app code is **network-first**: you get a new published version on the **first open** (no double open). If the page stays open during a publish, it reloads when safe or shows a small update bar. **Offline** uses the last cached version.
+
+**v53:** two new things (need server 0.12.0). **(1) Feature switches:** the administrator turns optional features on/off for everyone from the dashboard (phone or PC), with no new release: nearby members, birthdays, filters, 3D objects, text styles, greetings, waiting messages, chime, the “You met” card, achievements, events, tutorials, screenshot button, missing-person alerts, emergency card. The app reads the switches at start, every 5 minutes and when it returns to the screen; it hides whatever is off and stops the related network calls (for example no location is sent while Nearby is off). Everything is on by default; recognition and names can never be switched off. New file `js/features.js`. **(2) Birthdays (optional):** Settings → Birthdays: day and month (no year) and a “Share my birthday” switch — empty and off by default, deletable anytime. It asks gently once (after the nearby question, never at the same moment), with “Not now”. When you recognise a member whose birthday is today and who shares it, a card with a little confetti appears **at the bottom of the screen** (not above the head): “Today is …’s birthday!” — once a day per person; plus one quiet card when you open the app listing who is celebrating today. The server never sends a date to other people, only “birthday today”. New file `js/birthday.js`.
 
 **v52:** fix: a small emoji/filter (for example the yellow face above a name) could stay stuck on the camera after the face had gone. Every such overlay is now removed as soon as the face is gone, and also when you switch cameras or the app goes to the background.
 

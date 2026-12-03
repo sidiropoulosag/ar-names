@@ -43,7 +43,7 @@ export function initOnboard(ctx) {
     [...document.querySelectorAll('#setup .wel-dots span')].forEach((d, k) => { d.classList.toggle('on', k === i + 1); d.classList.toggle('past', k <= i); });
     $('setup').querySelector('.wel-dots').setAttribute('aria-label', tr('su.step', { i: i + 2, n: 4 }));
     for (const b of $('suObjs').children) { const on = b.dataset.obj === st.obj; b.classList.toggle('sel', on); b.setAttribute('aria-checked', String(on)); }
-    $('suBack').classList.toggle('off', i === 0);
+    $('suBack').classList.toggle('off', i === 0 || (noObj() && st.step === 'msg'));
     const last = st.step === 'done';
     const can = st.step === 'obj' ? !!st.obj : st.step === 'msg' ? !!st.msg.trim() : true;
     $('suNext').classList.toggle('hidden', last); $('suNext').disabled = !can;
@@ -74,7 +74,8 @@ export function initOnboard(ctx) {
     for (const r of document.querySelectorAll('#suPick input')) r.checked = r.value === st.pick;
   }
 
-  function go(step) { st.step = step; paint(); const b = $('setup').querySelector('.wel-body'); if (b) b.scrollTop = 0; }
+  const noObj = () => !!(ctx.noObj && ctx.noObj());   // v53: the 3D objects are switched off -> that step is skipped
+  function go(step) { if (step === 'obj' && noObj()) step = 'msg'; st.step = step; paint(); const b = $('setup').querySelector('.wel-body'); if (b) b.scrollTop = 0; }
   const next = () => { const i = ORDER.indexOf(st.step); if (i < ORDER.length - 1) go(ORDER[i + 1]); };
 
   function open(opts = {}) {
@@ -122,7 +123,7 @@ export function initOnboard(ctx) {
 
   $('suNext').onclick = next;
   $('suSkip').onclick = () => { if (st.step === 'obj') st.obj = ''; if (st.step === 'msg') { st.msg = ''; $('suMsg').value = ''; } next(); };
-  $('suBack').onclick = () => { const i = ORDER.indexOf(st.step); if (i > 0) go(ORDER[i - 1]); };
+  $('suBack').onclick = () => { const i = ORDER.indexOf(st.step); if (i > 0 && !(ORDER[i - 1] === 'obj' && noObj())) go(ORDER[i - 1]); };
   $('suLater').onclick = () => { close(); ctx.afterSave(); };
   $('suDone').onclick = finish;
   $('suMsg').oninput = () => { st.msg = $('suMsg').value.slice(0, MSG_MAX); paint(); };

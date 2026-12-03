@@ -197,6 +197,7 @@
       <button type="button" class="srow" data-go="who"><span class="sico" aria-hidden="true">👁️</span><span class="stxt"><b data-i18n="m.who">Ποιος με βλέπει</b><small data-i18n="m.whoSub">Όλοι ή μόνο οι ομάδες μου</small></span><span class="schev" aria-hidden="true">›</span></button>
       <button type="button" class="srow" data-go="pings"><span class="sico" aria-hidden="true">💌</span><span class="stxt"><b data-i18n="m.pings">Μηνύματα</b><small data-i18n="m.pingsSub">Καρδιές και σύντομα μηνύματα από άλλους</small></span><span class="schev" aria-hidden="true">›</span></button>
       <button type="button" class="srow" data-go="near"><span class="sico" aria-hidden="true">📍</span><span class="stxt"><b data-i18n="m.near">Κοντινά μέλη</b><small data-i18n="m.nearSub">Δες πόσοι είναι κοντά σου</small></span><span class="schev" aria-hidden="true">›</span></button>
+      <button type="button" class="srow hidden" data-go="bday"><span class="sico" aria-hidden="true">🎂</span><span class="stxt"><b data-i18n="m.bday">Γενέθλια</b><small data-i18n="m.bdaySub">Προαιρετικά: ημέρα και μήνας, μόνο αν θες</small></span><span class="schev" aria-hidden="true">›</span></button>
       <button type="button" class="srow" data-go="lang"><span class="sico" aria-hidden="true">🌐</span><span class="stxt"><b data-i18n="m.lang">Γλώσσα</b><small id="mLangSub">Ελληνικά</small></span><span class="schev" aria-hidden="true">›</span></button>
       <button type="button" class="srow" data-go="privacy"><span class="sico" aria-hidden="true">🛡️</span><span class="stxt"><b data-i18n="m.priv">Απόρρητο και ασφάλεια</b><small data-i18n="m.privSub">πολιτική, συγκατάθεση, αποκλεισμοί, διαγραφή</small></span><span class="schev" aria-hidden="true">›</span></button>
       <button type="button" class="srow" data-go="adv"><span class="sico" aria-hidden="true">🔧</span><span class="stxt"><b data-i18n="m.adv">Για προχωρημένους</b><small data-i18n="m.advSub">Αναγνώριση, αντίγραφο ασφαλείας, επαναφορά</small></span><span class="schev" aria-hidden="true">›</span></button>
@@ -300,13 +301,13 @@
     </div>
     <h3 data-i18n="look.mine">📱 Στην οθόνη μου</h3>
     <div class="scard">
-      <label class="setting check"><input id="optSound" type="checkbox"> <span data-i18n="set.sound">🔔 Ήχος αναγνώρισης</span></label>
-      <button id="lookTest" type="button" class="look-test" data-i18n="look.test">▶ Δοκιμή ήχου</button>
+      <label class="setting check" data-ff="chime"><input id="optSound" type="checkbox"> <span data-i18n="set.sound">🔔 Ήχος αναγνώρισης</span></label>
+      <button id="lookTest" type="button" class="look-test" data-ff="chime" data-i18n="look.test">▶ Δοκιμή ήχου</button>
       <label class="setting check"><input id="optUnknown" type="checkbox"> <span data-i18n="set.unknown">Δείξε «?» σε άγνωστα πρόσωπα</span></label>
     </div>
     <div class="me-only disp-only">
       <h3 data-i18n="look.head">🙂 Πάνω από το κεφάλι μου (το βλέπουν οι άλλοι)</h3>
-      <div id="styleBox" class="styles-only hidden scard">
+      <div id="styleBox" class="styles-only hidden scard" data-ff="text_styles">
         <p class="small" data-i18n="sty.title">✨ Στυλ γραμμάτων του ονόματος</p>
         <div id="stylePick" role="radiogroup" aria-label="Στυλ γραμμάτων" data-i18n-aria="sty.aria">
           <button type="button" role="radio" data-style="bold"><span class="sty-demo sty-bold" data-i18n="sty.demo">Αα</span><span data-i18n="sty.bold">Τολμηρό</span></button>
@@ -316,15 +317,15 @@
       </div>
       <div class="scard">
         <p id="dispHint2" class="small disp-only"></p>
-        <label class="setting check disp-only"><input type="checkbox" class="dispItem" value="object3d"> <span data-i18n="disp.obj">🧸 3D αντικείμενο</span></label>
-        <div id="objBox" class="disp-only"><div id="objPick"></div></div>
+        <label class="setting check disp-only" data-ff="objects3d"><input type="checkbox" class="dispItem" value="object3d"> <span data-i18n="disp.obj">🧸 3D αντικείμενο</span></label>
+        <div id="objBox" class="disp-only" data-ff="objects3d"><div id="objPick"></div></div>
       </div>
       <div id="sizeBox" class="sizes-only scard">
         <label class="size"><span data-i18n="sz.name">Μέγεθος ονόματος</span><input id="szName" type="range" min="0.5" max="2" step="0.1" value="1"><output>×1.0</output></label>
         <label class="size"><span data-i18n="sz.text">Μέγεθος σχολίου</span><input id="szText" type="range" min="0.5" max="2" step="0.1" value="1"><output>×1.0</output></label>
         <label class="size"><span data-i18n="sz.obj">Μέγεθος αντικειμένου</span><input id="szObj" type="range" min="0.5" max="2" step="0.1" value="1"><output>×1.0</output></label>
       </div>
-      <div id="filtBox" class="scard filt-only">
+      <div id="filtBox" class="scard filt-only" data-ff="filters">
         <p class="small" data-i18n="filt.title">✨ Αστείο φίλτρο πάνω από το όνομα</p>
         <p id="filtSeason" class="small filt-season hidden"></p>
         <div id="filtPick" role="radiogroup" aria-label="Φίλτρο" data-i18n-aria="filt.aria"></div>
@@ -415,6 +416,25 @@
       <p class="small" data-i18n="near.about2">Η τοποθεσία στέλνεται μόνο όσο η εφαρμογή είναι ανοιχτή στην οθόνη σου, αποθηκεύεται πρόχειρα και κατά προσέγγιση, και σβήνεται μόνη της μετά από 10 λεπτά ή αμέσως μόλις το κλείσεις. Είναι κλειστό από μόνο του.</p>
       <p id="nearStatus" class="msg" aria-live="polite"></p>
       <p id="nearMsg" class="err" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- 🎂 birthdays (server 0.12.0, app v53): opt-in, day + month only -->
+  <section class="spage" data-page="bday">
+    <div class="scard me-only">
+      <p class="small" data-i18n="bday.about">Αν θες, γράψε ποια μέρα έχεις γενέθλια — μόνο ημέρα και μήνας, όχι χρονιά. Αν το μοιραστείς, τα μέλη που σε βλέπουν θα δουν ένα μικρό μήνυμα μόνο εκείνη τη μέρα. Κανείς δεν βλέπει ποτέ την ημερομηνία.</p>
+      <div class="bday-row">
+        <select id="bdayDay" aria-label="Ημέρα" data-i18n-aria="bday.day"></select>
+        <select id="bdayMon" aria-label="Μήνας" data-i18n-aria="bday.month"></select>
+      </div>
+      <label class="setting check"><input id="bdayShare" type="checkbox"> <span data-i18n="bday.share">Μοιράζομαι τα γενέθλιά μου με τα μέλη που με βλέπουν</span></label>
+      <p id="bdayStatus" class="small" aria-live="polite"></p>
+      <p id="bdayMsg" class="msg" aria-live="polite"></p>
+      <div class="row">
+        <button id="bdaySave" type="button" class="primary" data-i18n="common.save">💾 Αποθήκευση</button>
+        <button id="bdayDel" type="button" class="hidden" data-i18n="bday.delete">Διαγραφή ημερομηνίας</button>
+      </div>
+      <p class="small" data-i18n="bday.about2">Είναι κλειστό από μόνο του. Μπορείς να το αλλάξεις ή να το σβήσεις όποτε θες.</p>
     </div>
   </section>
 
@@ -621,6 +641,13 @@
   </div>
 </div>
 
+<!-- v53: birthday card — at the bottom of the screen (never above the head), with a little confetti -->
+<div id="bdayCard" class="bday-card hidden" role="status" aria-live="polite">
+  <div id="bdayConf" class="bday-conf" aria-hidden="true"></div>
+  <span class="bday-ico" aria-hidden="true">🎂</span>
+  <span id="bdayCardTxt" class="bday-txt"></span>
+</div>
+
 <!-- v36: first-meet note — plain text over the camera, auto-hides -->
 <div id="meetCard" class="meet-note hidden" role="status" aria-live="polite">
   <p id="meetTitle" class="meet-note-title" data-i18n="meet.title">Γνωριστήκατε!</p>
@@ -642,9 +669,9 @@
   </div>
   <div class="set-body help-body">
     <input id="helpSearch" type="search" maxlength="60" placeholder="Αναζήτηση…" data-i18n-ph="help.searchPh" autocomplete="off">
-    <button id="helpTut" type="button" class="primary big" data-i18n="tut.start">Ξεκίνα τον οδηγό</button>
+    <button id="helpTut" type="button" class="primary big" data-ff="tutorials" data-i18n="tut.start">Ξεκίνα τον οδηγό</button>
     <a id="helpGuide" class="btn wide" href="guide.html" target="_blank" rel="noopener" data-i18n="guide.webLink">📖 Πλήρης οδηγός χρήσης</a>
-    <button id="helpTour" type="button" class="big" data-i18n="help.tour">▶️ Γρήγορη ξενάγηση</button>
+    <button id="helpTour" type="button" class="big" data-ff="tutorials" data-i18n="help.tour">▶️ Γρήγορη ξενάγηση</button>
     <div id="helpCats"></div>
     <h3 data-i18n="help.faqTitle">Συχνές ερωτήσεις</h3>
     <div id="helpFaq"></div>
@@ -684,6 +711,23 @@
       <button id="nearAskYes" type="button" class="primary" data-i18n="near.askYes">Ναι</button>
     </div>
     <button id="nearAskOk" type="button" class="primary big hidden" data-i18n="near.askOk">Εντάξει</button>
+  </div>
+</div>
+
+<!-- v53: one-time «Θες να γιορτάζουμε τα γενέθλιά σου;» (optional, skippable) -->
+<div id="bdayAsk" class="sheet center hidden" role="dialog" aria-modal="true" aria-labelledby="bdayAskTitle">
+  <div class="card cs-card">
+    <h2 id="bdayAskTitle" data-i18n="bday.askTitle">🎂 Θες να γιορτάζουμε τα γενέθλιά σου;</h2>
+    <p data-i18n="bday.askBody">Αν θες, πες μας ποια μέρα έχεις γενέθλια — μόνο ημέρα και μήνας, όχι χρονιά. Τα μέλη που σε βλέπουν θα δουν ένα μικρό μήνυμα μόνο εκείνη τη μέρα, ποτέ την ημερομηνία. Είναι προαιρετικό και το αλλάζεις ή το σβήνεις όποτε θες από Ρυθμίσεις → Γενέθλια.</p>
+    <div class="bday-row">
+      <select id="bdayAskDay" aria-label="Ημέρα" data-i18n-aria="bday.day"></select>
+      <select id="bdayAskMon" aria-label="Μήνας" data-i18n-aria="bday.month"></select>
+    </div>
+    <p id="bdayAskMsg" class="small" aria-live="polite"></p>
+    <div class="row cs-row">
+      <button id="bdayAskNo" type="button" data-i18n="bday.askNo">Όχι τώρα</button>
+      <button id="bdayAskYes" type="button" class="primary" data-i18n="bday.askYes">Αποθήκευση και κοινοποίηση</button>
+    </div>
   </div>
 </div>
 

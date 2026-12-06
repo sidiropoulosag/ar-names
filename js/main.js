@@ -361,11 +361,38 @@ orient.onChange(() => {
 window.__ar.orient = orient;
 // frame size as the detector sees it (turned upright when the phone is sideways), and the same frame drawn upright
 function frameDims() { const w = video.videoWidth, h = video.videoHeight; return orient.rot ? { vw: h, vh: w } : { vw: w, vh: h }; }
-function drawFrame(ctx, vw, vh) {
-  const rw = video.videoWidth, rh = video.videoHeight, R = orient.rot;
+function drawFrame(ctx, vw, vh, R = orient.rot) {
+  const rw = video.videoWidth, rh = video.videoHeight;
   if (!R) { ctx.drawImage(video, 0, 0, vw, vh); return; }
   ctx.save(); ctx.translate(vw / 2, vh / 2); ctx.rotate(R === 90 ? -Math.PI / 2 : Math.PI / 2); ctx.drawImage(video, -rw / 2, -rh / 2, rw, rh); ctx.restore();
 }
+// v57: self-correction. Some phones have the sensors (or the camera frames) the other way round. When the phone is sideways and
+// the turned frame shows no face for ~1 s, the opposite turn is tried now and then; if faces show up only there (twice in a row),
+// this device's sides are swapped for good (saved on the phone) and the interface turns the other way too.
+const probe = { canvas: document.createElement('canvas'), noneSince: 0, last: 0, hits: 0, cool: 0 };
+async function orientProbe(res, vw, vh, long, now) {
+  if (!orient.rot || !orient.enabled || mode !== 'scan') { probe.noneSince = 0; probe.hits = 0; return; }
+  // A detector also "finds" a face that stands on its head (with made-up landmarks, but a lower score) and never recognises it.
+  // So: sideways + (no face, or a face that is not sure) -> now and then look at the OTHER turn; if it shows a clearly better face there, again and again, the sides are swapped.
+  const best = res.faces.reduce((m, f) => Math.max(m, f.score), 0);
+  probe.best = best;
+  if (best >= 0.93) { probe.noneSince = 0; probe.hits = 0; return; }
+  if (!probe.noneSince) probe.noneSince = now;
+  if ((!best && now - probe.noneSince < 1000) || now - probe.last < 1000 || now < probe.cool) return;
+  probe.last = now;
+  const c = probe.canvas; if (c.width !== vw || c.height !== vh) { c.width = vw; c.height = vh; }
+  drawFrame(c.getContext('2d'), vw, vh, orient.rot === 90 ? 270 : 90);
+  let r2; try { r2 = await detector.detect(c, vw, vh, long); } catch (_) { return; }
+  const best2 = r2.faces.reduce((m, f) => Math.max(m, f.score), 0);
+  probe.best2 = best2;
+  if (best2 >= 0.75 && best2 >= best + 0.04) probe.hits++; else probe.hits = 0;
+  if (probe.hits >= (best ? 3 : 2)) {
+    probe.hits = 0; probe.noneSince = 0; probe.cool = now + 15000;
+    orient.setFlip(!orient.flip);
+    toast(tr('ori.auto'));
+  }
+}
+window.__ar.orientProbe = probe;
 window.__ar.frameDims = frameDims;
 
 // ---------- main loop ----------
@@ -395,6 +422,7 @@ async function loop() {
   const long = mode === 'scan' ? (perf.slow ? Math.min(settings.range, 384) : settings.range) : 384;
   // v52: a failed detect must not skip the draw/cleanup (or the last name/emoji stays on screen)
   try { res = await detector.detect(frameCanvas, vw, vh, long); } catch (e) { console.warn(e); res = { faces: [] }; }
+  try { await orientProbe(res, vw, vh, long, now); } catch (e) { console.warn(e); }
   const dt = performance.now() - t0;
   perf.frame++;
   // measured slow (e.g. ~>110 ms per detection after warm-up) -> slow mode; back when clearly fast again
@@ -1051,6 +1079,7 @@ $('optUnknown').onchange = (e) => { settings.showUnknown = e.target.checked; db.
 // v56: «Να καταλαβαίνει πώς κρατάω το κινητό» — sensors; iOS 13+ asks permission from the first tap
 orient.enabled = settings.sense !== false;
 $('optSense').checked = orient.enabled;
+$('oriFlip').onclick = () => { orient.toggleFlip(); toast(tr('ori.flipped')); };
 $('optSense').onchange = (e) => { settings.sense = e.target.checked; db.saveSettings(settings); orient.setEnabled(e.target.checked); if (e.target.checked) orient.request(); };
 orient.start();   // listening is harmless: on iOS the events only start once the permission is granted
 if (orient.needsPermission) {
@@ -1083,7 +1112,7 @@ if ('serviceWorker' in navigator && !self.crossOriginIsolated) {
 // service worker announces itself; the page reloads by itself only when that cannot disturb anyone
 // (hidden, or just opened before the camera runs), otherwise it shows a small banner and reloads
 // the next time the app comes back to the foreground. Never during enrollment or while typing.
-const APP_VERSION = 'v56';   // keep in sync with CACHE in sw.js
+const APP_VERSION = 'v57';   // keep in sync with CACHE in sw.js
 
 // v40: decorative avatar images are webp, with a PNG fallback if the file fails to load
 document.querySelectorAll('img[data-png]').forEach((img) => {
@@ -2100,7 +2129,7 @@ $('shotSave').onclick = async () => {
   try { await shareShot(f); } catch (e) { console.warn(e); try { download(f, f.name); window.__ar.lastShot.via = 'download'; toast(tr('shot.saved')); } catch (_) { toast(tr('shot.failed')); } }
 };
 $('btnShot').onclick = () => { takeShot(); };
-window.__ar.shot = takeShot; window.__ar.shotName = shotName; window.__ar.composeShot = composeShot; window.__ar.frameCanvas = frameCanvas;
+window.__ar.shot = takeShot; window.__ar.shotName = shotName; window.__ar.composeShot = composeShot;
 
 
 

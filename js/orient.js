@@ -17,6 +17,13 @@ export function screenAngle() {
   } catch (_) { /* ignore */ }
   return 0;
 }
+// SIGN CONVENTIONS (W3C DeviceOrientation, same on Android Chrome and iOS Safari for beta/gamma):
+//   x = to the right edge, y = to the top edge, z = out of the screen.  beta = tilt about x (upright portrait = 90),
+//   gamma = tilt about y: POSITIVE when the right edge goes DOWN, NEGATIVE when the left edge goes down.
+//   Phone turned counter-clockwise (top edge to the left = landscape-primary, screen.orientation.angle 90): the RIGHT edge is UP,
+//   the LEFT edge is DOWN -> gamma about -90 -> "down" points to -x -> a = -90 -> phys 90.   (v56 had this backwards.)
+//   accelerationIncludingGravity (Android, spec): at rest it points UP (reaction), so  down = -acc.  iOS Safari reports the
+//   opposite sign (acc = down); it is only used when no deviceorientation events arrive.
 // angle of "down" inside the screen plane, from DeviceOrientation (degrees) -> {a (-180..180, 0 = upright), flat}
 export function tiltFromOrientation(beta, gamma) {
   const b = beta * D2R, g = gamma * D2R;
@@ -24,12 +31,13 @@ export function tiltFromOrientation(beta, gamma) {
   return { a: Math.atan2(dx, -dy) / D2R, flat: Math.abs(dz) > FLAT };
 }
 // same from the accelerometer (includes gravity; at rest it points UP, i.e. opposite to "down")
-export function tiltFromMotion(ax, ay, az) {
-  const n = Math.hypot(ax, ay, az) || 1, dx = -ax / n, dy = -ay / n, dz = -az / n;
+export function tiltFromMotion(ax, ay, az, iosSign = false) {
+  const k = iosSign ? 1 : -1;   // iOS: the reading already points down
+  const n = Math.hypot(ax, ay, az) || 1, dx = k * ax / n, dy = k * ay / n, dz = k * az / n;
   return { a: Math.atan2(dx, -dy) / D2R, flat: Math.abs(dz) > FLAT };
 }
-// device-top-to-the-left = 90, to the right = 270 (same meaning as screen.orientation.angle)
-const toPhys = (a) => (a > 0 ? 90 : 270);
+// device-top-to-the-left (counter-clockwise, right edge up, "down" = -x) = 90; top to the right (clockwise) = 270 — same meaning as screen.orientation.angle
+export const physFromTilt = (a) => (a < 0 ? 90 : 270);
 
 const IOSLIKE = () => /iP(hone|ad|od)/.test(navigator.platform || '') || /iP(hone|ad|od)/.test(navigator.userAgent || '') || ((navigator.platform || '') === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -43,6 +51,8 @@ export class Orient {
     this.perm = this.needsPermission ? 'default' : 'granted';   // 'default' | 'granted' | 'denied'  (events simply do not arrive before it is granted)
     this.listeners = []; this.lastSensor = 0; this.lastOri = -1e9; this.cand = null; this.candAt = 0; this.timer = 0; this.settleT = 0; this.started = false;
     this.cb = null;
+    this.flip = false;         // this device's sensors / frames are the other way round (found by itself or set by the user)
+    try { this.flip = localStorage.getItem('ar-orient-flip') === '1'; } catch (_) {}
   }
   onChange(cb) { this.cb = cb; }
   active() { return this.enabled && this.perm !== 'denied' && this.phys !== null && performance.now() - this.lastSensor < 4000; }
@@ -52,7 +62,7 @@ export class Orient {
     window.addEventListener('deviceorientation', (e) => this.feedOrientation(e.beta, e.gamma), true);
     window.addEventListener('devicemotion', (e) => {
       if (performance.now() - this.lastOri < 1500) return;   // the orientation events do the job
-      const a = e.accelerationIncludingGravity; if (a && a.x != null && a.y != null && a.z != null) this.feed(tiltFromMotion(a.x, a.y, a.z));
+      const a = e.accelerationIncludingGravity; if (a && a.x != null && a.y != null && a.z != null) this.feed(tiltFromMotion(a.x, a.y, a.z, IOSLIKE()));
     }, true);
     window.addEventListener('resize', () => this.refresh());
     try { if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => this.refresh()); } catch (_) {}
@@ -78,7 +88,7 @@ export class Orient {
   feed(t) {
     this.lastSensor = performance.now();
     if (t.flat) return;                         // lying on a table: keep what we have
-    const cur = this.phys === null ? null : (this.phys === 0 ? 0 : this.phys === 90 ? 90 : -90);
+    const cur = this.phys === null ? null : (this.phys === 0 ? 0 : this.phys === 90 ? -90 : 90);   // phys 90 <-> down = -x (a = -90)
     // nearest axis (0, 90, -90, 180)
     const axes = [0, 90, -90, 180];
     let best = axes[0], bd = 999;
@@ -89,7 +99,7 @@ export class Orient {
       const dcur = Math.abs(((t.a - cur + 540) % 360) - 180);
       if (dcur < LEAVE || bd > ENTER) return;
     } else if (cur === null && bd > LEAVE) return;
-    const phys = best === 0 ? 0 : best === 90 ? 90 : 270;
+    const phys = best === 0 ? 0 : physFromTilt(best);
     if (this.phys === null) { this.phys = phys; this.compute(true); return; }
     if (phys === this.phys) { this.cand = null; return; }
     if (this.cand !== phys) { this.cand = phys; this.candAt = performance.now(); clearTimeout(this.timer); this.timer = setTimeout(() => this.commitPhys(), DEBOUNCE + 20); }
@@ -103,7 +113,8 @@ export class Orient {
   // what has to be applied on top of the screen
   target() {
     if (!this.active()) return 0;
-    const r = norm(this.phys - screenAngle());
+    const ph = this.flip && this.phys ? 360 - this.phys : this.phys;
+    const r = norm(ph - screenAngle());
     return r === 90 || r === 270 ? r : 0;
   }
   compute(first) {
@@ -115,6 +126,8 @@ export class Orient {
     else this.apply(t);
   }
   apply(t) { if (t === this.rot) return; const old = this.rot; this.rot = t; if (this.cb) this.cb(t, old); }
+  setFlip(v) { this.flip = !!v; try { if (this.flip) localStorage.setItem('ar-orient-flip', '1'); else localStorage.removeItem('ar-orient-flip'); } catch (_) {} this.compute(true); }
+  toggleFlip() { this.setFlip(!this.flip); return this.flip; }
   setEnabled(on) { this.enabled = !!on; this.compute(false); }
   // virtual (what the person sees) size and conversions
   size() { const W = window.innerWidth, H = window.innerHeight; return this.rot ? { W: H, H: W, sw: W, sh: H } : { W, H, sw: W, sh: H }; }

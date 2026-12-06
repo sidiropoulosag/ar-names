@@ -4,6 +4,7 @@ import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { makeObject, animateObject } from './objects3d.js';
 import { makeFilterObject, animateFilter } from './filters.js';
+import { UNK, unrecMs } from './tracker.js';
 
 const tmpE = new THREE.Euler();
 // 0.5.0 text styles (per person, chosen in «Τι βλέπουν οι άλλοι»). All use the one bundled Greek font;
@@ -136,8 +137,9 @@ export class Labels3D {
     const alive = new Set();
     for (const t of tracks) {
       let text = null, unk = false;
+      const unrec = unrecMs(t, now);   // v59: ms of continuous non-recognition (0 while it has a name)
       if (t.label) text = t.label;
-      else if (showUnknown && (t.embeds >= 3 || (t.wpx < 56 && t.seen >= 5 && t.missed <= 2))) { text = '?'; unk = true; }
+      else if (showUnknown && unrec >= UNK.delay && (t.embeds >= 3 || (t.wpx < 56 && t.seen >= 5 && t.missed <= 2))) { text = '?'; unk = true; }
       if (!text || t.missed > 3) continue;
       alive.add(t.id);
       // what this person chose (0.4.0): name on/off + per-person sizes (0.5-2); defaults = name, x1

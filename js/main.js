@@ -1,7 +1,7 @@
 import { Detector } from './detector.js';
 import { Embedder } from './embedder.js';
 import { Labels3D } from './labels3d.js';
-import { Gallery, Tracker, identQuality, THR_FLOOR, clearIdentity, IDENT_MIN_PX } from './tracker.js';
+import { Gallery, Tracker, identQuality, THR_FLOOR, clearIdentity, IDENT_MIN_PX, UNK, unrecMs } from './tracker.js';
 import * as db from './db.js';
 import * as server from './server.js';
 import { ChimeRounds, unlockAudio, resumeAudio, audioState, chimeStats, playShutter, playPing, playChime } from './chime.js';
@@ -310,7 +310,7 @@ async function camDowngrade() {
 }
 window.__ar.cam = { get res() { return camRes; }, downgrade: camDowngrade, settings: () => (stream ? stream.getVideoTracks()[0].getSettings() : null) };
 // v58: recogniser input for one tracked face: a small face gets its landmarks again from a zoomed look (detector.refine)
-const REC = { refine: true, refinePx: 80 };
+const REC = { refine: true, refinePx: 80, confirmGap: 0 };   // v59: confirmGap = least ms between the two agreeing answers of a name
 window.__ar.rec = REC;
 // v58: «come a little closer» — only when a face has stayed «?» for a few seconds because it is too small to be
 // recognised at all (below the size floor), and only now and then.
@@ -319,11 +319,12 @@ function closerHint(tracks, now) {
   if (closer.n >= 3 || now - closer.last < 60000) return;
   if (!(gallery.people.length || serverOn())) return;
   if (tracks.some((t) => t.label)) return;
-  const far = tracks.find((t) => !t.label && t.missed === 0 && t.wpx < IDENT_MIN_PX && t.wpx >= 18 && now - (t.born || now) > 4000);
+  const far = tracks.find((t) => !t.label && t.missed === 0 && t.wpx < IDENT_MIN_PX && t.wpx >= 18 && unrecMs(t, now) > UNK.delay + 1000);   // v59: only after the «?» would have shown for a second
   if (!far) return;
   closer.last = now; closer.n++; toast(tr('rec.closer'));
 }
 window.__ar.closer = closer;
+window.__ar.unk = UNK;
 async function embedTrack(t, vw, vh) {
   let kps = t.kps;
   if (REC.refine && t.det && t.wpx < REC.refinePx) { const f = await detector.refine(frameCanvas, vw, vh, t.det, REC.refinePx); if (f.refined) { kps = f.kps; stats.refined = (stats.refined || 0) + 1; } }
@@ -436,6 +437,7 @@ function schedule() {
 }
 function ema(old, v, a = 0.1) { return old ? old + (v - old) * a : v; }
 
+const LOOP_SLOW_MS = 130;
 async function loop() {
   try {
   if (!ready || !video.videoWidth) return;
@@ -451,7 +453,9 @@ async function loop() {
   let res;
   // grab the video frame ONCE into a CPU canvas; detector and embedder both read from it (one GPU->CPU readback per frame)
   if (frameCanvas.width !== vw || frameCanvas.height !== vh) { frameCanvas.width = vw; frameCanvas.height = vh; }
+  const g0 = performance.now();
   drawFrame(frameCtx, vw, vh);   // v56: turned upright first when the phone is held sideways
+  stats.grab = ema(stats.grab, performance.now() - g0, 0.1);   // v59: the full-size frame copy (what a higher camera resolution costs)
   const long = mode === 'scan' ? (perf.slow ? Math.min(settings.range, 384) : settings.range) : 384;
   // v52: a failed detect must not skip the draw/cleanup (or the last name/emoji stays on screen)
   try { res = await detector.detect(frameCanvas, vw, vh, long); } catch (e) { console.warn(e); res = { faces: [] }; }
@@ -460,8 +464,15 @@ async function loop() {
   perf.frame++;
   // measured slow (e.g. ~>110 ms per detection after warm-up) -> slow mode; back when clearly fast again
   if (stats.frames > 30) {
-    if (!perf.slow && stats.det > 110) { perf.slow = true; perf.auto = true; camDowngrade(); }
-    else if (perf.slow && perf.auto && stats.det < 45) { perf.slow = false; perf.auto = false; }
+    // v59: judged on the whole frame loop (frame copy + detector + tracker + drawing), not only on the detector: a phone whose
+    // detector is fast but whose loop is slow (big frame copy, drawing) also goes to 1280x720 / slow mode
+    // ...but only when it STAYS slow for 5 s in a row (a start-up hiccup or a busy moment must not push the camera down for good:
+    // 720p loses the far faces)
+    if (stats.loop > LOOP_SLOW_MS && stats.frames > 90) { if (!perf.loopSince) perf.loopSince = now; } else perf.loopSince = 0;
+    if (stats.det > 110) { if (!perf.detSince) perf.detSince = now; } else perf.detSince = 0;
+    const heavy = (perf.detSince && now - perf.detSince > 5000) || (perf.loopSince && now - perf.loopSince > 5000);
+    if (!perf.slow && heavy) { perf.slow = true; perf.auto = true; camDowngrade(); }
+    else if (perf.slow && perf.auto && stats.det < 45 && !(stats.loop > LOOP_SLOW_MS * 0.6)) { perf.slow = false; perf.auto = false; }
   }
   stats.det = ema(stats.det, dt); stats.detSamples.push(dt); if (stats.detSamples.length > 600) stats.detSamples.shift();
   if (stats.lastT) stats.fps = ema(stats.fps, 1000 / (now - stats.lastT));
@@ -476,6 +487,7 @@ async function loop() {
     closerHint(tracks, now);
     // «Ήχος αναγνώρισης»: one soft chime when someone new is recognised (not for '?' faces)
     chimes.update(tracks.filter((x) => x.label && x.missed <= 3).map((x) => (x.personId ? 'p' + x.personId : 'l' + x.label)), now, settings.sound !== false && flagOn('chime'));
+    stats.loop = ema(stats.loop, performance.now() - t0, 0.08);   // v59: frame work of the loop (frame copy + detector + tracker + drawing), without the embeddings
     const rdt = performance.now() - r0; stats.renderSamples.push(rdt); if (stats.renderSamples.length > 600) stats.renderSamples.shift();
     let useLocal = true, filter = null;
     if (serverOn()) {
@@ -1146,7 +1158,7 @@ if ('serviceWorker' in navigator && !self.crossOriginIsolated) {
 // service worker announces itself; the page reloads by itself only when that cannot disturb anyone
 // (hidden, or just opened before the camera runs), otherwise it shows a small banner and reloads
 // the next time the app comes back to the foreground. Never during enrollment or while typing.
-const APP_VERSION = 'v58';   // keep in sync with CACHE in sw.js
+const APP_VERSION = 'v59';   // keep in sync with CACHE in sw.js
 
 // v40: decorative avatar images are webp, with a PNG fallback if the file fails to load
 document.querySelectorAll('img[data-png]').forEach((img) => {
@@ -1314,9 +1326,22 @@ const SRV_INTERVAL = 400; // at most 2.5 recognise calls per second
 // equally due faces the larger / more centred ones go first. Known faces are re-checked every 1.5 s, unknown 350 ms.
 const SRV_BATCH = 4, SRV_MAX_FACES = 12, SRV_RECHECK_KNOWN = 1500, SRV_RECHECK_UNKNOWN = 350;
 const SRV_MIN_PX = 36, SRV_MAX_YAW = 75;
+// v59: a face that has no name yet is looked at more often, until it has one (then it goes back to the calm rhythm):
+//  - the second look that confirms a name (pending) is not made to wait for the normal interval; two requests may be in the air,
+//  - a face not asked yet goes first; a face the server already answered 'unknown' is re-checked every 350 ms (as before) until it
+//    has been unnamed for 10 s, then every 700 ms (a stranger standing there for a minute must not keep the phone and the server busy).
+// The safety rules are untouched: thresholds, margin, size/quality floor, 2 agreeing answers for a name.
+const SRV_FAST = 130, SRV_MAX_INFLIGHT = 2, SRV_BATCH_URGENT = 3;
+const srvFast = () => (perf.slow ? 320 : SRV_FAST);
+function srvRecheck(t, now) {
+  if (t.srv) return SRV_RECHECK_KNOWN;
+  if (t._pendId) return Math.max(40, REC.confirmGap * 0.5);
+  if (t.srvAsk === 1 && !t.srvAns) return 100;   // first look still on its way: the second look (another camera frame) goes out right behind it
+  return unrecMs(t, now) < 10000 ? SRV_RECHECK_UNKNOWN : 700;
+}
 // v26 slow mode (iOS without threads / slow phone): 2 faces per request, every 700 ms -> the camera stays smooth
 const srvBatch = () => (perf.slow ? 2 : SRV_BATCH), srvInterval = () => (perf.slow ? 700 : SRV_INTERVAL);
-const srv = { inflight: false, last: 0, offline: false, retryAt: 0, calls: 0, ok: 0, lastError: null, batches: [] };
+const srv = { inflight: false, pend: 0, last: 0, offline: false, retryAt: 0, calls: 0, ok: 0, lastError: null, batches: [] };
 
 function whyNot(t) {   // why this face is not sent to the server (null = it is sent)
   if (t.missed > 0) return 'lost';
@@ -1328,15 +1353,15 @@ function srvOrder(tracks, vw, vh, now) {
   const asp = vh ? vw / vh : 1, diag = Math.hypot(0.5 * asp, 0.5);   // box is normalised 0..1
   const live = tracks.filter((t) => !whyNot(t))
     .map((t) => {
-      const due = now - (t.srvAt || 0) - (t.srv ? SRV_RECHECK_KNOWN : SRV_RECHECK_UNKNOWN);
+      const due = now - (t.srvAt || 0) - srvRecheck(t, now);
       const bx = (t.box.x0 + t.box.x1) / 2, by = (t.box.y0 + t.box.y1) / 2;
       const centre = 1 - Math.min(1, Math.hypot((bx - 0.5) * asp, by - 0.5) / diag);
-      return { t, due, never: !t.srvAt, prio: t.wpx * (0.5 + centre) };
+      return { t, due, never: !t.srvAt, pend: !!t._pendId, un: !t.srv, prio: t.wpx * (0.5 + centre) };
     });
   // safety cap: if more than SRV_MAX_FACES are in view, keep the largest / most centred ones
   const kept = live.sort((a, b) => b.prio - a.prio).slice(0, SRV_MAX_FACES);
   return kept.filter((x) => x.due > 0)
-    .sort((a, b) => (b.never - a.never) || (Math.round(b.due / 250) - Math.round(a.due / 250)) || (b.prio - a.prio))
+    .sort((a, b) => (b.never - a.never) || (b.pend - a.pend) || (b.un - a.un) || (Math.round(b.due / 250) - Math.round(a.due / 250)) || (b.prio - a.prio))
     .map((x) => x.t);
 }
 
@@ -1353,32 +1378,40 @@ function applyServerKnown(t, f) {
   t._pendId = null; t._pendHits = 0;
 }
 async function serverStep(tracks, vw, vh, now) {
-  if (srv.inflight || now - srv.last < srvInterval()) return;
   if (srv.offline && now < srv.retryAt) return;
-  const cand = srvOrder(tracks, vw, vh, now).slice(0, srvBatch());
-  if (!cand.length) return; // no faces in view -> no network traffic
+  if (srv.pend >= SRV_MAX_INFLIGHT) return;
+  const order = srvOrder(tracks, vw, vh, now);
+  if (!order.length) return; // no faces in view -> no network traffic
+  // urgent = the first face in line is waiting for its first look or for its confirming answer (nothing else is rushed)
+  const o0 = order[0], urgent = !!o0 && !o0.srv && (!o0.srvAt || !!o0._pendId || (o0.srvAsk === 1 && !o0.srvAns));
+  // never more than ~45 % of the time on the embedding of this very request (a slow phone keeps a smooth camera)
+  if (now - srv.last < (urgent ? Math.max(srvFast(), 1.2 * (srv.cost || 0)) : srvInterval())) return;
+  if (srv.pend && !urgent) return;   // calm rechecks: one request at a time, as before
+  const cand = order.slice(0, urgent && !perf.slow ? SRV_BATCH_URGENT : srvBatch());
   srv.last = now;
-  const faces = [];
+  const faces = [], c0 = performance.now();
   for (const t of cand) {
     try {
       const e0 = performance.now();
       const e = tracker.average(t, await embedTrack(t, vw, vh));   // v58: the server gets the track's averaged embedding
       const ems = performance.now() - e0;
       stats.emb = ema(stats.emb, ems, 0.2); stats.embN++; stats.embSamples.push(ems); if (stats.embSamples.length > 300) stats.embSamples.shift();
-      t.srvAt = now;
+      t.srvAt = now; t.srvAsk = (t.srvAsk || 0) + 1;
       faces.push({ id: t.id, box: [t.box.x0, t.box.y0, t.box.x1, t.box.y1], embedding: Array.from(e, (v) => Math.round(v * 1e5) / 1e5) });
     } catch (err) { console.warn(err); }
   }
+  srv.cost = ema(srv.cost, performance.now() - c0, 0.3);
   srv.batches.push(faces.map((f) => f.id)); if (srv.batches.length > 50) srv.batches.shift();
   if (!faces.length) return;
-  srv.inflight = true; srv.calls++;
+  srv.pend++; srv.inflight = true; srv.calls++;
+  const sent = performance.now();
   api.recognize(faces, (v34 && v34.emergencyModeOn() && hasCap('emergency')) ? { emergency: true } : {}).then((r) => {
     if (srv.offline) { srv.offline = false; tracker.relabel(); setStatus(lt('srv.reconnected')); }
-    srv.ok++; srv.lastError = null;
+    srv.ok++; srv.lastError = null; stats.rtt = ema(stats.rtt, performance.now() - sent, 0.2);
     for (const f of r.faces) {
       const t = tracker.tracks.find((x) => x.id === f.id);
       if (!t) continue;
-      t.embeds++;
+      t.embeds++; t.srvAns = (t.srvAns || 0) + 1;
       if (f.status === 'missing' && v34) {
         v34.applyRecognize(t, f);
         if (!t.recognisedAt) t.recognisedAt = performance.now();
@@ -1393,10 +1426,10 @@ async function serverStep(tracks, vw, vh, now) {
         } else if (t.personId && t.personId === f.person_id && t.label) {
           applyServerKnown(t, f);
         } else if (t._pendId === f.person_id && (t._pendHits || 0) >= 1) {
-          applyServerKnown(t, f);
+          if (performance.now() - (t._pendAt || 0) >= REC.confirmGap) applyServerKnown(t, f);   // else: wait for one more answer, not older than the first
         } else {
           if (t.label && t.personId !== f.person_id) clearIdentity(t);
-          t._pendId = f.person_id; t._pendHits = 1;
+          t._pendId = f.person_id; t._pendHits = 1; t._pendAt = performance.now();
         }
       } else {
         t._pendId = null; t._pendHits = 0;
@@ -1417,7 +1450,7 @@ async function serverStep(tracks, vw, vh, now) {
       setStatus(e.status === 401 ? lt(adv ? 'srv.badTokenAdv' : 'srv.profileNotFound')
         : () => tr('srv.offlineCont', { what: tr(local) }));
     }
-  }).finally(() => { srv.inflight = false; });
+  }).finally(() => { srv.pend = Math.max(0, srv.pend - 1); srv.inflight = srv.pend > 0; });
 }
 
 // v18: «γιατί άγνωστο» — small hint under faces without a name, ONLY in the hidden advanced mode
@@ -1428,7 +1461,7 @@ function renderWhy(tracks, vw, vh) {
   if (adv && mode === 'scan' && serverOn() && !srv.offline && vw) {
     const W = labels.W, H = labels.H, sc = Math.max(W / vw, H / vh), ox = (W - vw * sc) / 2, oy = (H - vh * sc) / 2;
     for (const t of tracks) {
-      if (t.label || t.missed > 3) continue;
+      if (t.label || t.missed > 3 || unrecMs(t, performance.now()) < UNK.delay) continue;   // v59: same 5 s delay as «?»
       const k = whyNot(t) || (t.srvUnknownAt ? 'unknown' : 'wait');
       t.why = k; live.add(t.id);
       let el = whyEls.get(t.id);

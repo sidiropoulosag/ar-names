@@ -51,6 +51,17 @@ const CONFIRM_FRAMES = 2;     // always need this many agreeing embeddings befor
 // (normalised) before matching, so evidence adds up. Thresholds, margin and the 2-embedding confirmation are unchanged.
 export const AVG = { n: 5 };
 
+// v59: «?» on a face nobody recognised is shown only after UNK.delay ms of CONTINUOUS non-recognition (a new track starts the count
+// again; so does a name that was lost). A recognised face shows its name at once. Until then: nothing at all on the face.
+export const UNK = { delay: 5000 };
+export function unrecMs(t, now = performance.now()) {
+  if (!t) return 0;
+  if (t.label) { t._unSince = 0; return 0; }
+  if (t._unSince === undefined) t._unSince = t.born != null ? t.born : now;
+  else if (!t._unSince) t._unSince = now;
+  return now - t._unSince;
+}
+
 export function identQuality(t) {
   if (!t || t.missed > 0) return false;
   if (!(t.wpx >= IDENT_MIN_PX)) return false;
@@ -67,7 +78,7 @@ export function clearIdentity(t) {
   t.srv = false; t.message = ''; t.objectId = ''; t.filterId = '';
   t.isSelf = false; t.showName = true; t.sizes = null; t.style = null;
   t._pendId = null; t._pendHits = 0; t._pendFace = null;
-  t.recognisedAt = 0;
+  t.recognisedAt = 0; t._unSince = 0;
   if (t.scores && t.scores.clear) t.scores.clear();
 }
 

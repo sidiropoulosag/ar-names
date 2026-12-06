@@ -1,7 +1,7 @@
 import { Detector } from './detector.js';
 import { Embedder } from './embedder.js';
 import { Labels3D } from './labels3d.js';
-import { Gallery, Tracker, identQuality, THR_FLOOR, clearIdentity } from './tracker.js';
+import { Gallery, Tracker, identQuality, THR_FLOOR, clearIdentity, IDENT_MIN_PX } from './tracker.js';
 import * as db from './db.js';
 import * as server from './server.js';
 import { ChimeRounds, unlockAudio, resumeAudio, audioState, chimeStats, playShutter, playPing, playChime } from './chime.js';
@@ -297,12 +297,45 @@ async function start(opts = {}) {
   }
 }
 
+// v58: ask for Full HD (falls back by itself to what the camera has). A face 3-4 m away is ~1.5x more pixels than at 1280x720,
+// so the recogniser gets a real picture instead of a blown-up blur. The detector still runs on a downscaled copy (same speed);
+// only the face crop comes from the full frame. A phone that turns out slow goes back to 1280x720 by itself.
+const CAM_HI = { w: 1920, h: 1080 }, CAM_LO = { w: 1280, h: 720 };
+let camRes = (() => { try { return localStorage.getItem('ar-cam-lo') === '1' ? CAM_LO : CAM_HI; } catch (_) { return CAM_HI; } })();
+async function camDowngrade() {
+  if (camRes === CAM_LO || !stream) return;
+  camRes = CAM_LO; try { localStorage.setItem('ar-cam-lo', '1'); } catch (_) {}
+  const tr0 = stream.getVideoTracks()[0];
+  try { await tr0.applyConstraints({ width: { ideal: CAM_LO.w }, height: { ideal: CAM_LO.h }, frameRate: { ideal: 30 } }); } catch (_) {}
+}
+window.__ar.cam = { get res() { return camRes; }, downgrade: camDowngrade, settings: () => (stream ? stream.getVideoTracks()[0].getSettings() : null) };
+// v58: recogniser input for one tracked face: a small face gets its landmarks again from a zoomed look (detector.refine)
+const REC = { refine: true, refinePx: 80 };
+window.__ar.rec = REC;
+// v58: «come a little closer» — only when a face has stayed «?» for a few seconds because it is too small to be
+// recognised at all (below the size floor), and only now and then.
+const closer = { last: -1e9, n: 0 };
+function closerHint(tracks, now) {
+  if (closer.n >= 3 || now - closer.last < 60000) return;
+  if (!(gallery.people.length || serverOn())) return;
+  if (tracks.some((t) => t.label)) return;
+  const far = tracks.find((t) => !t.label && t.missed === 0 && t.wpx < IDENT_MIN_PX && t.wpx >= 18 && now - (t.born || now) > 4000);
+  if (!far) return;
+  closer.last = now; closer.n++; toast(tr('rec.closer'));
+}
+window.__ar.closer = closer;
+async function embedTrack(t, vw, vh) {
+  let kps = t.kps;
+  if (REC.refine && t.det && t.wpx < REC.refinePx) { const f = await detector.refine(frameCanvas, vw, vh, t.det, REC.refinePx); if (f.refined) { kps = f.kps; stats.refined = (stats.refined || 0) + 1; } }
+  return embedder.run(embedder.crop(frameCanvas, kps, vw, vh));
+}
+
 async function openCamera(f) {
   if (stream) stream.getTracks().forEach((t) => t.stop());
   facing = f;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: false,
-      video: { facingMode: { ideal: f }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
+      video: { facingMode: { ideal: f }, width: { ideal: camRes.w }, height: { ideal: camRes.h }, frameRate: { ideal: 30 } } });
   } catch (e) {
     stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
   }
@@ -427,7 +460,7 @@ async function loop() {
   perf.frame++;
   // measured slow (e.g. ~>110 ms per detection after warm-up) -> slow mode; back when clearly fast again
   if (stats.frames > 30) {
-    if (!perf.slow && stats.det > 110) { perf.slow = true; perf.auto = true; }
+    if (!perf.slow && stats.det > 110) { perf.slow = true; perf.auto = true; camDowngrade(); }
     else if (perf.slow && perf.auto && stats.det < 45) { perf.slow = false; perf.auto = false; }
   }
   stats.det = ema(stats.det, dt); stats.detSamples.push(dt); if (stats.detSamples.length > 600) stats.detSamples.shift();
@@ -440,6 +473,7 @@ async function loop() {
     // draw first, then (at most) one embedding for this frame: the two models share one WASM runtime
     const r0 = performance.now();
     labels.render(tracks, vw, vh, settings.showUnknown, now);
+    closerHint(tracks, now);
     // «Ήχος αναγνώρισης»: one soft chime when someone new is recognised (not for '?' faces)
     chimes.update(tracks.filter((x) => x.label && x.missed <= 3).map((x) => (x.personId ? 'p' + x.personId : 'l' + x.label)), now, settings.sound !== false && flagOn('chime'));
     const rdt = performance.now() - r0; stats.renderSamples.push(rdt); if (stats.renderSamples.length > 600) stats.renderSamples.shift();
@@ -453,7 +487,7 @@ async function loop() {
     if (t) {
       const e0 = performance.now();
       try {
-        const e = await embedder.run(embedder.crop(frameCanvas, t.kps, vw, vh));
+        const e = await embedTrack(t, vw, vh);
         const ems = performance.now() - e0;
         stats.emb = ema(stats.emb, ems, 0.2); stats.embN++; stats.embSamples.push(ems); if (stats.embSamples.length > 300) stats.embSamples.shift();
         tracker.onEmbedding(t, e);
@@ -1112,7 +1146,7 @@ if ('serviceWorker' in navigator && !self.crossOriginIsolated) {
 // service worker announces itself; the page reloads by itself only when that cannot disturb anyone
 // (hidden, or just opened before the camera runs), otherwise it shows a small banner and reloads
 // the next time the app comes back to the foreground. Never during enrollment or while typing.
-const APP_VERSION = 'v57';   // keep in sync with CACHE in sw.js
+const APP_VERSION = 'v58';   // keep in sync with CACHE in sw.js
 
 // v40: decorative avatar images are webp, with a PNG fallback if the file fails to load
 document.querySelectorAll('img[data-png]').forEach((img) => {
@@ -1328,7 +1362,7 @@ async function serverStep(tracks, vw, vh, now) {
   for (const t of cand) {
     try {
       const e0 = performance.now();
-      const e = await embedder.run(embedder.crop(frameCanvas, t.kps, vw, vh));
+      const e = tracker.average(t, await embedTrack(t, vw, vh));   // v58: the server gets the track's averaged embedding
       const ems = performance.now() - e0;
       stats.emb = ema(stats.emb, ems, 0.2); stats.embN++; stats.embSamples.push(ems); if (stats.embSamples.length > 300) stats.embSamples.shift();
       t.srvAt = now;

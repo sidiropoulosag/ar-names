@@ -20,6 +20,31 @@ export class Detector {
     const t = new ort.Tensor('float32', new Float32Array(3 * 288 * 512), [1, 3, 288, 512]);
     await this.session.run({ input: t });
   }
+  // v58: a small (far) face gets its 5 landmarks again from a zoomed-in look at just that face, so the crop for the
+  // recogniser is aligned well. The full detector input is downscaled; a 40 px face there has landmarks off by a pixel or two,
+  // which at 112x112 is a lot. Returns a copy of the face with better kps (and box), or the face unchanged.
+  async refine(source, sw, sh, f, minPx = 80, size = 192) {
+    if (!f || !(f.wpx < minPx)) return f;
+    const cx = (f.x0 + f.x1) / 2, cy = (f.y0 + f.y1) / 2, side = Math.max(f.x1 - f.x0, f.y1 - f.y0) * 2.6;
+    const rx = cx - side / 2, ry = cy - side / 2;
+    const rc = this.rc || (this.rc = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(size, size) : Object.assign(document.createElement('canvas'), { width: size, height: size }));
+    if (rc.width !== size) { rc.width = size; rc.height = size; }
+    const g = this.rg || (this.rg = rc.getContext('2d', { willReadFrequently: true }));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, size, size);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    const k = size / side;
+    g.setTransform(k, 0, 0, k, -rx * k, -ry * k); g.drawImage(source, 0, 0, sw, sh); g.setTransform(1, 0, 0, 1, 0, 0);
+    let r; try { r = await this.detect(rc, size, size, size); } catch (_) { return f; }
+    // the face we zoomed on is the one in the middle
+    let best = null, bd = Infinity;
+    for (const q of r.faces) {
+      const d = Math.hypot((q.x0 + q.x1) / 2 - size / 2, (q.y0 + q.y1) / 2 - size / 2);
+      if (d < size * 0.18 && d < bd) { bd = d; best = q; }
+    }
+    if (!best) return f;
+    const back = (x, y) => [rx + x / k, ry + y / k];
+    return { ...f, kps: best.kps.map(([x, y]) => back(x, y)), refined: true, refineScore: best.score };
+  }
   // source: video / image / bitmap. long: model input long side (multiple of 32).
   async detect(source, sw, sh, long = 512) {
     const s = long / Math.max(sw, sh);

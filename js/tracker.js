@@ -3,7 +3,7 @@
 // Short anti-flicker keeps a track for a few missed frames; it must not
 // hand a name to a different face. Unrecognised / small / low-quality
 // faces stay «?» — never another member's name. Wrong name is worse than none.
-import { iou } from './geometry.js';
+import { iou, l2norm } from './geometry.js';
 
 export class Gallery {
   constructor() { this.people = []; this.mat = new Float32Array(0); this.owner = new Int32Array(0); this.dim = 128; }
@@ -47,6 +47,9 @@ export const IDENT_MIN_SCORE = 0.65;
 export const IDENT_MAX_YAW = 50;
 export const IDENT_MAX_PITCH = 35;
 const CONFIRM_FRAMES = 2;     // always need this many agreeing embeddings before a name
+// v58: a far face gives a noisy embedding. The last few embeddings of the SAME track (same face, no jump) are averaged
+// (normalised) before matching, so evidence adds up. Thresholds, margin and the 2-embedding confirmation are unchanged.
+export const AVG = { n: 5 };
 
 export function identQuality(t) {
   if (!t || t.missed > 0) return false;
@@ -105,7 +108,9 @@ export class Tracker {
       if (usedT.has(ti) || usedD.has(di)) continue;
       usedT.add(ti); usedD.add(di);
       const t = this.tracks[ti], d = dets[di];
-      const keep = t.label && sameFace(t.box, t.missed, d);
+      const same = sameFace(t.box, t.missed, d);
+      const keep = t.label && same;
+      if (!same) t.embBuf = null;   // v58: possibly another face now -> start the average again
       Object.assign(t, d, { missed: 0, seen: t.seen + 1 });
       if (t.label && !keep) clearIdentity(t);
     }
@@ -152,9 +157,20 @@ export class Tracker {
   _thr() { return Math.max(this.settings.threshold, THR_FLOOR); }
   _margin() { return Math.max(this.settings.margin, MARGIN_FLOOR); }
   // feed an embedding result for track t
+  // v58: add this frame's embedding to the track and return the normalised average of the last AVG.n
+  average(t, e) {
+    if (AVG.n <= 1) return e;
+    const b = t.embBuf || (t.embBuf = []);
+    if (b.length && b[b.length - 1].f === this.frame) b.pop();   // one per frame
+    b.push({ f: this.frame, e }); while (b.length > AVG.n) b.shift();
+    if (b.length === 1) return e;
+    const m = new Float32Array(e.length);
+    for (const { e: x } of b) for (let i = 0; i < m.length; i++) m[i] += x[i];
+    return l2norm(m);
+  }
   onEmbedding(t, e) {
     t.lastEmbed = this.frame; t.embeds++;
-    const ranked = this.gallery.match(e);
+    const ranked = this.gallery.match(this.average(t, e));
     const thr = this._thr(), margin = this._margin();
     const quality = identQuality(t);
     for (const { pi, sim } of ranked.slice(0, 5)) {
@@ -193,7 +209,7 @@ export class Tracker {
   relabel() { // after gallery change
     for (const t of this.tracks) {
       clearIdentity(t);
-      t.embeds = 0; t.lastEmbed = -999;
+      t.embeds = 0; t.lastEmbed = -999; t.embBuf = null;
     }
   }
 }

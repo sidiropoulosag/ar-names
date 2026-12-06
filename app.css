@@ -567,7 +567,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* iOS must not enla
   .shutter{left:auto;margin-left:0;right:calc(var(--sar) + 18px);bottom:calc(var(--sab) + 14px);width:60px;height:60px}
   .fab{right:calc(var(--sar) + 18px + 60px + 14px)}
   .near-badge{bottom:calc(var(--sab) + 18px)}
-  .toast{bottom:calc(var(--sab) + 80px)}
+  .toast{bottom:auto;top:calc(var(--sat) + 58px)}   /* v58: sideways the bottom belongs to the cards and the shutter; messages show under the top bar */
   #iosHint{bottom:calc(var(--sab) + 76px);max-width:calc(var(--ew)*70/100)}
   #shotSave{bottom:calc(var(--sab) + 130px)}
   .bday-card{bottom:calc(var(--sab) + 18px);max-width:min(calc(var(--ew)*60/100),440px);padding:9px 16px 9px 12px}

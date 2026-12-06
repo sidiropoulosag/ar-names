@@ -20,6 +20,7 @@ import { initNearby } from './nearby.js';
 import { flagOn, noteFlags, applyFlags } from './features.js';   // v53: feature switches (server 0.12.0)
 import { initBirthday } from './birthday.js';
 import { initGender } from './gender.js';
+import { orient } from './orient.js';   // v56: how the phone is held (sensors), works with auto-rotate off
 let v34 = null;
 let gender = null;     // v54: grammar-only gender (js/gender.js)
 let birthday = null;   // v53: «Γενέθλια» (js/birthday.js)
@@ -317,17 +318,28 @@ async function openCamera(f) {
   resize();
 }
 
+// v56: the size the PERSON sees. With the phone sideways and the screen not rotated by the system, #ui is turned as a whole
+// (see orient.js / app.css) and everything is laid out in the turned, landscape-shaped box.
+function viewSize() { return orient.size(); }
+function applyView() {
+  const { W, H, sw, sh } = viewSize(), r = orient.rot, root = document.documentElement;
+  root.classList.toggle('rot', !!r); root.classList.toggle('rot90', r === 90); root.classList.toggle('rot270', r === 270);
+  if (r) { root.style.setProperty('--ew', W + 'px'); root.style.setProperty('--eh', H + 'px'); root.style.setProperty('--sw', sw + 'px'); root.style.setProperty('--sh', sh + 'px'); }
+  else for (const k of ['--ew', '--eh', '--sw', '--sh']) root.style.removeProperty(k);
+}
 function resize() {
-  const W = window.innerWidth, H = window.innerHeight;
+  applyView();
+  const { W, H } = viewSize();
   labels.resize(W, H);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   guide.width = W * dpr; guide.height = H * dpr; gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-// v55: rotating the phone. The overlay canvas, the 3D labels and the guide are sized again, and everything that was
-// drawn for the old shape of the screen is cleared (the same cleanup as v52), so no name/filter/emoji is left in the
-// wrong place. The browsers report the new size a little late, so it is repeated a few times.
+// v55/v56: rotating the phone (by the system or by itself). The overlay canvas, the 3D labels and the guide are sized again,
+// and everything that was drawn for the old shape of the screen is cleared (the same cleanup as v52), so no
+// name/filter/emoji is left in the wrong place. Browsers report the new size a little late, so it is repeated.
 let viewShape = '';
-const shapeOf = () => (window.innerWidth > window.innerHeight ? 'land' : 'port');
+const shapeOf = () => { const v = viewSize(); return orient.rot + (v.W > v.H ? 'land' : 'port'); };
+viewShape = shapeOf();
 function afterRotate() {
   viewShape = shapeOf();
   tracker.tracks = [];
@@ -336,12 +348,25 @@ function afterRotate() {
   for (const ms of [80, 250, 600]) setTimeout(() => { resize(); }, ms);
 }
 function checkShape() { if (viewShape && shapeOf() !== viewShape) afterRotate(); else resize(); }
-viewShape = shapeOf();
 window.addEventListener('orientationchange', () => setTimeout(afterRotate, 0));
 window.addEventListener('resize', checkShape);   // also covers desktop windows and split screen
-try { if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => setTimeout(afterRotate, 0)); } catch (_) { /* old browsers */ }
+try { if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => setTimeout(() => { orient.refresh(); afterRotate(); }, 0)); } catch (_) { /* old browsers */ }
 try { if (window.visualViewport) window.visualViewport.addEventListener('resize', checkShape); } catch (_) {}
 window.__ar.afterRotate = afterRotate;
+// the phone is physically turned and the system did not do it: turn the whole interface (short fade), rebuild everything
+orient.onChange(() => {
+  const ui = $('ui'); ui.classList.add('turning');
+  setTimeout(() => { applyView(); afterRotate(); requestAnimationFrame(() => ui.classList.remove('turning')); }, 170);
+});
+window.__ar.orient = orient;
+// frame size as the detector sees it (turned upright when the phone is sideways), and the same frame drawn upright
+function frameDims() { const w = video.videoWidth, h = video.videoHeight; return orient.rot ? { vw: h, vh: w } : { vw: w, vh: h }; }
+function drawFrame(ctx, vw, vh) {
+  const rw = video.videoWidth, rh = video.videoHeight, R = orient.rot;
+  if (!R) { ctx.drawImage(video, 0, 0, vw, vh); return; }
+  ctx.save(); ctx.translate(vw / 2, vh / 2); ctx.rotate(R === 90 ? -Math.PI / 2 : Math.PI / 2); ctx.drawImage(video, -rw / 2, -rh / 2, rw, rh); ctx.restore();
+}
+window.__ar.frameDims = frameDims;
 
 // ---------- main loop ----------
 let lastVideoTime = -1, lastFrameShape = '';
@@ -356,16 +381,17 @@ async function loop() {
   if (!ready || !video.videoWidth) return;
   if (!video.requestVideoFrameCallback && video.currentTime === lastVideoTime) return;
   lastVideoTime = video.currentTime;
-  const vw = video.videoWidth, vh = video.videoHeight;
+  const { vw, vh } = frameDims();
   // v55: the camera frame changed shape (phone rotated): boxes of the old frame are meaningless -> start clean
-  if (lastFrameShape && lastFrameShape !== vw + 'x' + vh) { tracker.tracks = []; try { clearFaceOverlays(); } catch (_) {} resize(); }
-  lastFrameShape = vw + 'x' + vh;
+  const fkey = vw + 'x' + vh + 'r' + orient.rot;
+  if (lastFrameShape && lastFrameShape !== fkey) { tracker.tracks = []; try { clearFaceOverlays(); } catch (_) {} resize(); }
+  lastFrameShape = fkey;
   const now = performance.now();
   const t0 = now;
   let res;
   // grab the video frame ONCE into a CPU canvas; detector and embedder both read from it (one GPU->CPU readback per frame)
   if (frameCanvas.width !== vw || frameCanvas.height !== vh) { frameCanvas.width = vw; frameCanvas.height = vh; }
-  frameCtx.drawImage(video, 0, 0, vw, vh);
+  drawFrame(frameCtx, vw, vh);   // v56: turned upright first when the phone is held sideways
   const long = mode === 'scan' ? (perf.slow ? Math.min(settings.range, 384) : settings.range) : 384;
   // v52: a failed detect must not skip the draw/cleanup (or the last name/emoji stays on screen)
   try { res = await detector.detect(frameCanvas, vw, vh, long); } catch (e) { console.warn(e); res = { faces: [] }; }
@@ -827,7 +853,7 @@ function ovalFit(box) {
   const o = $('enOval'); if (o.classList.contains('hidden')) return false;
   let ok = false;
   if (box) {
-    const r = o.getBoundingClientRect(), cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2, h = box.y1 - box.y0;
+    const r = orient.rectV(o.getBoundingClientRect()), cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2, h = box.y1 - box.y0;
     ok = cx > r.left && cx < r.right && cy > r.top && cy < r.bottom && h > r.height * 0.3 && h < r.height * 1.25;
   }
   o.classList.toggle('ok', ok); o.classList.toggle('none', !box);
@@ -843,7 +869,7 @@ function largest(res) {
   return bi;
 }
 function drawGuide(face, vw, vh, color) {
-  const W = window.innerWidth, H = window.innerHeight;
+  const { W, H } = viewSize();
   gctx.clearRect(0, 0, W, H);
   if (!face) return null;
   const s = Math.max(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
@@ -872,7 +898,7 @@ async function enrollFrame(res, vw, vh) {
   const pose = face ? face.pose : null;
   const box = drawGuide(face, vw, vh, en.auto ? '#fdd835' : '#43a047');
   window.__ar.lastEnFace = box;
-  if (ovalFit(box)) gctx.clearRect(0, 0, window.innerWidth, window.innerHeight);   // face in the oval: one clean green guide
+  if (ovalFit(box)) gctx.clearRect(0, 0, viewSize().W, viewSize().H);   // face in the oval: one clean green guide
   if (i < 0) { if (en.auto) setMsg(lt('en.noFace')); return; }
   const lms = face;
   const now = performance.now();
@@ -1022,6 +1048,17 @@ $('optRange').value = String(settings.range);
 $('optRange').onchange = (e) => { settings.range = +e.target.value; db.saveSettings(settings); };
 $('optUnknown').checked = settings.showUnknown;
 $('optUnknown').onchange = (e) => { settings.showUnknown = e.target.checked; db.saveSettings(settings); updatePreview(); };
+// v56: «Να καταλαβαίνει πώς κρατάω το κινητό» — sensors; iOS 13+ asks permission from the first tap
+orient.enabled = settings.sense !== false;
+$('optSense').checked = orient.enabled;
+$('optSense').onchange = (e) => { settings.sense = e.target.checked; db.saveSettings(settings); orient.setEnabled(e.target.checked); if (e.target.checked) orient.request(); };
+orient.start();   // listening is harmless: on iOS the events only start once the permission is granted
+if (orient.needsPermission) {
+  if (orient.enabled) {
+    $('oriNote').classList.remove('hidden');   // iOS only (needsPermission is false elsewhere): a short note before the system question
+    document.addEventListener('click', () => { $('oriNote').classList.add('hidden'); orient.request(); }, { once: true, capture: true });
+  }
+}
 $('optSound').checked = settings.sound !== false;
 $('optSound').onchange = (e) => {
   settings.sound = e.target.checked; db.saveSettings(settings);
@@ -1046,7 +1083,7 @@ if ('serviceWorker' in navigator && !self.crossOriginIsolated) {
 // service worker announces itself; the page reloads by itself only when that cannot disturb anyone
 // (hidden, or just opened before the camera runs), otherwise it shows a small banner and reloads
 // the next time the app comes back to the foreground. Never during enrollment or while typing.
-const APP_VERSION = 'v55';   // keep in sync with CACHE in sw.js
+const APP_VERSION = 'v56';   // keep in sync with CACHE in sw.js
 
 // v40: decorative avatar images are webp, with a PNG fallback if the file fails to load
 document.querySelectorAll('img[data-png]').forEach((img) => {
@@ -1953,7 +1990,7 @@ function roundRect(g, x, y, w, h, r) {
 }
 // draw an HTML overlay element (bubble / why) onto the 2D context at its on-screen place and look
 function drawHtmlLabel(g, el) {
-  const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
+  const r = orient.rectV(el.getBoundingClientRect()); if (!r.width || !r.height) return;
   const cs = getComputedStyle(el), pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0;
   const fs = parseFloat(cs.fontSize) || 16, lh = parseFloat(cs.lineHeight) || fs * 1.3, rad = parseFloat(cs.borderTopLeftRadius) || 0;
   g.save();
@@ -1978,13 +2015,14 @@ function drawHtmlLabel(g, el) {
   g.restore();
 }
 function composeShot() {
-  const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const { W, H } = viewSize(), dpr = Math.min(window.devicePixelRatio || 1, 2);   // v56: upright, as the person held the phone
   const c = document.createElement('canvas'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   // the frame the current labels belong to (frameCanvas), else the live video; object-fit: cover
-  const vw = video.videoWidth, vh = video.videoHeight;
-  const src = frameCanvas.width === vw && frameCanvas.height === vh ? frameCanvas : video;
+  const { vw, vh } = frameDims();
+  let src = frameCanvas;
+  if (!(frameCanvas.width === vw && frameCanvas.height === vh)) { const t = document.createElement('canvas'); t.width = vw; t.height = vh; drawFrame(t.getContext('2d'), vw, vh); src = t; }
   const sc = Math.max(W / vw, H / vh), dw = vw * sc, dh = vh * sc;
   g.save(); if (labels.mirror) { g.translate(W, 0); g.scale(-1, 1); }   // like #video.mirror (CSS scaleX(-1))
   g.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh); g.restore();
@@ -2075,7 +2113,7 @@ try { ping.hinted = !!localStorage.getItem(PING_HINT_KEY); } catch (e) { /* priv
 const pingsOn = () => serverOn() && !srv.offline && hasCap('pings');
 // on-screen rectangle of a recognised face + its 3D name (the name sits above the head)
 function pingRect(t) {
-  const vw = video.videoWidth, vh = video.videoHeight; if (!vw || !t.box) return null;
+  const { vw, vh } = frameDims(); if (!vw || !t.box) return null;
   const W = labels.W, H = labels.H, sc = Math.max(W / vw, H / vh), ox = (W - vw * sc) / 2, oy = (H - vh * sc) / 2;
   let x0 = t.box.x0 * vw * sc + ox, x1 = t.box.x1 * vw * sc + ox; const y0 = t.box.y0 * vh * sc + oy, y1 = t.box.y1 * vh * sc + oy;
   if (labels.mirror) [x0, x1] = [W - x1, W - x0];
@@ -2111,7 +2149,8 @@ function closePing() { ping.target = null; $('pingSheet').classList.add('hidden'
 $('stage').addEventListener('click', (ev) => {
   if (mode !== 'scan' || !ready) return;
   if (!['people', 'enroll', 'start', 'tokSheet', ...V32_SHEETS].every((id) => $(id).classList.contains('hidden'))) return;
-  const t = pingHit(ev.clientX, ev.clientY);
+  const [px, py] = orient.toV(ev.clientX, ev.clientY);   // v56: the screen may be turned by us
+  const t = pingHit(px, py);
   if (!t) { if (ping.target && !$('pingText').value.trim()) closePing(); return; }
   if (t.missing) return;
   if (t.isSelf) { toast(tr('ping.self')); return; }
@@ -2167,7 +2206,7 @@ $('srvPings').onchange = async () => {
 
 // received: one card at a time (~5 s), a floating emoji (a heart floats up for ❤️), soft sound + vibration
 function floatFx(em, n = 7) {
-  const fx = $('pingFx'), W = window.innerWidth;
+  const fx = $('pingFx'), W = viewSize().W;
   for (let i = 0; i < n; i++) {
     const s = document.createElement('span'); s.className = 'ping-float'; s.textContent = em;
     s.style.left = Math.round(W * (0.2 + 0.6 * Math.random())) + 'px';

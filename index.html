@@ -21,8 +21,11 @@
 </script>
 </head>
 <body>
+<!-- v56: the camera picture stays where the phone puts it; everything else lives in #ui, which turns by itself
+     when the phone is held sideways while the system screen is not rotated -->
+<div id="vidstage"><video id="video" playsinline webkit-playsinline muted autoplay disablepictureinpicture></video></div>
+<div id="ui">
 <div id="stage">
-  <video id="video" playsinline webkit-playsinline muted autoplay disablepictureinpicture></video>
   <canvas id="overlay"></canvas>
   <canvas id="guide"></canvas>
   <div id="bubbles"></div>
@@ -87,6 +90,7 @@
     <h1>Noera</h1>
     <p id="startIntro" data-i18n="start.intro">Η κάμερα αναγνωρίζει τα άτομα που έχεις καταχωρίσει και δείχνει το όνομά τους σε 3D πάνω από το κεφάλι.</p>
     <p id="privacyNote" class="small" data-i18n="privacy.local">Όλα γίνονται μόνο σε αυτή τη συσκευή. Καμία εικόνα δεν φεύγει από το κινητό.</p>
+    <p id="oriNote" class="small hidden" data-i18n="ori.note">📱 Όταν πατήσεις, το κινητό μπορεί να ζητήσει πρόσβαση στους αισθητήρες κίνησης — μόνο για να καταλαβαίνω αν το γύρισες στα πλάγια.</p>
     <button id="btnStart" class="primary big" disabled>Φόρτωση μοντέλων…</button>
     <button id="startLook" type="button" class="linkbtn hidden" data-i18n="su.look">Μόνο να δω πρώτα</button>
     <button id="startSignIn" type="button" class="linkbtn hidden" data-i18n="acc.welHave">🔐 Έχω ήδη προφίλ — Σύνδεση</button>
@@ -323,6 +327,7 @@
     <h3 data-i18n="look.mine">📱 Στην οθόνη μου</h3>
     <div class="scard">
       <label class="setting check" data-ff="chime"><input id="optSound" type="checkbox"> <span data-i18n="set.sound">🔔 Ήχος αναγνώρισης</span></label>
+      <label class="setting check"><input id="optSense" type="checkbox"> <span data-i18n="ori.set">📱 Να καταλαβαίνει πώς κρατάω το κινητό (αισθητήρες κίνησης)</span></label>
       <button id="lookTest" type="button" class="look-test" data-ff="chime" data-i18n="look.test">▶ Δοκιμή ήχου</button>
       <label class="setting check"><input id="optUnknown" type="checkbox"> <span data-i18n="set.unknown">Δείξε «?» σε άγνωστα πρόσωπα</span></label>
     </div>
@@ -859,6 +864,8 @@
       <button id="memImgClose" type="button" class="big" data-i18n="common.close">Κλείσιμο</button></div>
   </div>
 </div>
+
+</div><!-- /#ui -->
 
 <script type="module" src="js/main.js"></script>
 </body>

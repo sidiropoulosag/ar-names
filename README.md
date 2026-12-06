@@ -2,7 +2,7 @@
 
 [English below](#english)
 
-**Έκδοση εφαρμογής:** v55 · **Άνοιγμα:** https://sidiropoulosag.github.io/ar-names/
+**Έκδοση εφαρμογής:** v56 · **Άνοιγμα:** https://sidiropoulosag.github.io/ar-names/
 
 Το **Noera** είναι εφαρμογή στο κινητό (PWA) που ανοίγει την κάμερα και, όταν αναγνωρίσει κάποιον που έχει καταχωριστεί, δείχνει το **όνομά του με τρισδιάστατα γράμματα** πάνω από το κεφάλι του — και μπορεί να δείχνει μήνυμα, αστείο 3D αντικείμενο ή φίλτρο. Δουλεύει για **πολλά πρόσωπα μαζί** στην οθόνη (έως 12).
 
@@ -203,6 +203,8 @@
 
 Από την **v25** και μετά ο κώδικας της εφαρμογής φορτώνεται **network-first**: στο **πρώτο άνοιγμα** μετά από δημοσίευση παίρνεις τη νέα έκδοση (χωρίς διπλό άνοιγμα). Αν η σελίδα μείνει ανοιχτή ενώ βγαίνει νέα έκδοση, γίνεται ήσυχη ανανέωση όταν δεν σε διακόπτει (ή εμφανίζεται μικρή μπάρα «Νέα έκδοση»). **Offline** χρησιμοποιείται η τελευταία έκδοση που έχει αποθηκευτεί στην προσωρινή μνήμη (service worker).
 
+**v56:** η εφαρμογή **καταλαβαίνει μόνη της πώς κρατάς το κινητό** — δεν χρειάζεται να είναι ανοιχτή η αυτόματη περιστροφή. Διαβάζει τους αισθητήρες κίνησης (DeviceOrientation/DeviceMotion, με υστέρηση και ~300 ms καθυστέρηση ώστε να μην τρεμοπαίζει· αγνοεί το κινητό ξαπλωμένο στο τραπέζι ή ανάποδα). Αν το κινητό είναι στα πλάγια (από όποια πλευρά) αλλά η οθόνη δεν έχει γυρίσει από το σύστημα, όλο το περιβάλλον (κουμπιά, κάρτες, παράθυρα, Ρυθμίσεις, 3D ονόματα) γυρίζει σαν σε εγγενή εφαρμογή· η κάμερα μένει πλήρης οθόνη. Για την αναγνώριση, το καρέ γυρίζει όρθιο πριν περάσει από τον εντοπιστή (YuNet) και τον SFace, και τα κουτιά επιστρέφουν στην οθόνη (μπροστινή κάμερα με καθρέφτη). Το στιγμιότυπο αποθηκεύεται όρθιο. Αν το σύστημα γυρίσει μόνο του την οθόνη, δεν γίνεται διπλή περιστροφή (συγκρίνεται το `screen.orientation.angle` με τη φυσική γωνία). Στο iPhone (13+) ζητείται μία φορά άδεια για τους αισθητήρες, με σύντομη σημείωση στην αρχική οθόνη· αν δεν δοθεί (ή στις Ρυθμίσεις → Εμφάνιση και ήχος κλείσεις το «Να καταλαβαίνει πώς κρατάω το κινητό»), ισχύει η συμπεριφορά της v55. Τα όρια αναγνώρισης (0.50 / 0.08 / 2 καρέ) και ο server δεν άλλαξαν. Μικρή διόρθωση: οι κάρτες «Σήμερα γιορτάζουν» / «Γνωριστήκατε» δεν καλύπτουν πια τις Ρυθμίσεις ή το «Νέο άτομο».
+
 **v55:** η εφαρμογή δουλεύει και **στα πλάγια**. Δεν υπάρχει πια κλείδωμα στην κατακόρυφη θέση (το `orientation` του manifest είναι `any`): όταν γυρίσεις το κινητό, η κάμερα γεμίζει την οθόνη χωρίς παραμόρφωση, τα ονόματα, τα φίλτρα, τα 3D αντικείμενα και οι χαιρετισμοί μένουν πάνω στα σωστά πρόσωπα (μπροστινή και πίσω κάμερα) και όλα τα κουμπιά (👥, 📍, 🔄, στιγμιότυπο, «Νέο άτομο»), οι κάρτες (γενέθλια, «Γνωριστήκατε»), τα παράθυρα, οι Ρυθμίσεις και τα πρώτα βήματα τακτοποιούνται σε οριζόντια διάταξη, με σεβασμό στην εγκοπή (safe-area) στο πλάι. Όταν γυρίζει η οθόνη, τα παλιά ονόματα/emoji σβήνονται και ξαναστήνονται (ίδιος καθαρισμός με την v52). Η αναγνώριση (όρια 0.50 / 0.08 / 2 καρέ) και ο server δεν άλλαξαν. Χρειάζεται ενεργή αυτόματη περιστροφή στο κινητό· αν είχες εγκαταστήσει την εφαρμογή στην αρχική οθόνη πριν την v55, κλείσε την και άνοιξέ την ξανά μία φορά.
 
 **v54:** προαιρετική επιλογή φύλου στο προφίλ («Άντρας», «Γυναίκα», «Δεν θέλω να πω»), ώστε τα ελληνικά κείμενα να λένε σωστά «ο Νίκος» / «η Μαρία» αντί για «του/της». Ρωτιέται στην πρώτη καταχώριση· οι υπάρχοντες χρήστες μία φορά, ήπια, με «Όχι τώρα»· αλλάζει όποτε θες από Ρυθμίσεις → Το προφίλ μου. Δεν εμφανίζεται ως ετικέτα σε κανέναν άλλον, μόνο για τη γραμματική (και στα αγγλικά/γαλλικά/γερμανικά: he/she/they, il/elle, er/sie). Τα γενέθλια γράφουν π.χ. «Σήμερα έχει γενέθλια ο Νίκος!». Απαιτεί server 0.12.1.
@@ -291,7 +293,7 @@
 <a id="english"></a>
 # Noera — 3D name labels above recognised faces
 
-**App version:** v55 · **Open:** https://sidiropoulosag.github.io/ar-names/
+**App version:** v56 · **Open:** https://sidiropoulosag.github.io/ar-names/
 
 **Noera** is a phone PWA: point the camera at people who enrolled, and their **name appears as 3D lettering** above their head (optional message, 3D object, or funny filter). Up to **12 faces** at once.
 
@@ -484,6 +486,8 @@ The family administrator runs the server (the `ar-names-pc` package, version **0
 ## Updates
 
 From **v25** onward, app code is **network-first**: you get a new published version on the **first open** (no double open). If the page stays open during a publish, it reloads when safe or shows a small update bar. **Offline** uses the last cached version.
+
+**v56:** the app now **works out by itself how you hold the phone** — the system’s auto-rotate does not have to be on. It reads the motion sensors (DeviceOrientation/DeviceMotion, with hysteresis and a ~300 ms debounce so it does not flicker; a phone lying flat or upside down is ignored). If the phone is sideways (either side) but the system has not rotated the screen, the whole interface (buttons, cards, dialogs, Settings, 3D names) turns as in a native app, while the camera stays full screen. For recognition the frame is turned upright before the detector (YuNet) and SFace see it, and the boxes are mapped back to the screen (front camera mirrored). The screenshot is saved upright. If the system rotates the screen itself there is no double rotation (`screen.orientation.angle` is compared with the physical angle). On iPhone (13+) permission for the sensors is asked once, with a short note on the start screen; if it is refused (or you switch “Understand how I hold the phone” off in Settings → Look and sound), the v55 behaviour applies. Recognition limits (0.50 / 0.08 / 2-frame) and the server are unchanged. Small fix: the “Today’s birthdays” / “You met” cards no longer cover Settings or “New person”.
 
 **v55:** the app now works **sideways**. The portrait lock is gone (the manifest `orientation` is `any`): when you turn the phone, the camera fills the screen without stretching, names, filters, 3D objects and greetings stay on the right faces (front and back camera), and all buttons (👥, 📍, 🔄, screenshot, “New person”), cards (birthday, “You met”), dialogs, Settings and the first-run screens re-arrange for landscape, respecting the side notch (safe area). On rotation, old names/emojis are cleared and rebuilt (same cleanup as v52). Recognition (0.50 / 0.08 / 2-frame) and the server are unchanged. It needs the phone’s auto-rotate to be on; if you installed the app on the home screen before v55, close it and open it once again.
 

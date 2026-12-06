@@ -3428,3 +3428,21 @@ Object.assign(D.de, {
   'saf.sightG': (p) => p.g === 'm' ? 'Ich habe ihn gesehen' : p.g === 'f' ? 'Ich habe sie gesehen' : 'Ich habe die Person gesehen',
   'saf.activeG': (p) => p.g === 'm' ? 'Alarm aktiv — wer ihn in der App sieht, sieht deine Nachricht.' : p.g === 'f' ? 'Alarm aktiv — wer sie in der App sieht, sieht deine Nachricht.' : 'Alarm aktiv — wer die Person in der App sieht, sieht deine Nachricht.',
 });
+
+// v55: the phone can be turned sideways (Help)
+Object.assign(D.el, {
+  'help.cat.rotate': '📱 Οριζόντια οθόνη',
+  'help.body.rotate': 'Μπορείς να γυρίσεις το κινητό στα πλάγια: η εφαρμογή δουλεύει κανονικά και τα κουμπιά, οι κάρτες και τα μενού τακτοποιούνται από μόνα τους. Η κάμερα γεμίζει την οθόνη και τα ονόματα μένουν πάνω στα σωστά πρόσωπα, με την μπροστινή και την πίσω κάμερα.\nΑν δεν γυρίζει, άνοιξε την αυτόματη περιστροφή του κινητού (στο iPhone: Κέντρο ελέγχου → κλείδωμα προσανατολισμού κλειστό). Αν έχεις εγκαταστήσει την εφαρμογή στην αρχική οθόνη πριν από την v55, κλείσε την και άνοιξέ την ξανά μία φορά.',
+});
+Object.assign(D.en, {
+  'help.cat.rotate': '📱 Landscape screen',
+  'help.body.rotate': 'You can turn the phone sideways: the app works normally and the buttons, cards and menus arrange themselves. The camera fills the screen and the names stay on the right faces, with both the front and the back camera.\nIf it does not turn, switch on your phone’s auto-rotate (on iPhone: Control Centre → orientation lock off). If you installed the app on your home screen before v55, close it and open it once again.',
+});
+Object.assign(D.fr, {
+  'help.cat.rotate': '📱 Écran horizontal',
+  'help.body.rotate': 'Tu peux tourner le téléphone sur le côté : l’appli fonctionne normalement et les boutons, cartes et menus se réorganisent d’eux-mêmes. La caméra remplit l’écran et les noms restent sur les bons visages, avec la caméra avant comme arrière.\nSi l’écran ne tourne pas, active la rotation automatique du téléphone (sur iPhone : Centre de contrôle → verrouillage de l’orientation désactivé). Si tu as installé l’appli sur l’écran d’accueil avant la v55, ferme-la et rouvre-la une fois.',
+});
+Object.assign(D.de, {
+  'help.cat.rotate': '📱 Querformat',
+  'help.body.rotate': 'Du kannst das Handy seitlich drehen: Die App funktioniert normal, und Tasten, Karten und Menüs ordnen sich von selbst neu an. Die Kamera füllt den Bildschirm, und die Namen bleiben auf den richtigen Gesichtern – mit Front- und Rückkamera.\nWenn sich nichts dreht, schalte die automatische Drehung deines Handys ein (iPhone: Kontrollzentrum → Hochformat-Sperre aus). Wenn du die App vor v55 auf den Home-Bildschirm gelegt hast, schließe sie und öffne sie einmal neu.',
+});

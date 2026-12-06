@@ -323,10 +323,28 @@ function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   guide.width = W * dpr; guide.height = H * dpr; gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-window.addEventListener('resize', resize);
+// v55: rotating the phone. The overlay canvas, the 3D labels and the guide are sized again, and everything that was
+// drawn for the old shape of the screen is cleared (the same cleanup as v52), so no name/filter/emoji is left in the
+// wrong place. The browsers report the new size a little late, so it is repeated a few times.
+let viewShape = '';
+const shapeOf = () => (window.innerWidth > window.innerHeight ? 'land' : 'port');
+function afterRotate() {
+  viewShape = shapeOf();
+  tracker.tracks = [];
+  try { clearFaceOverlays(); } catch (_) {}
+  resize();
+  for (const ms of [80, 250, 600]) setTimeout(() => { resize(); }, ms);
+}
+function checkShape() { if (viewShape && shapeOf() !== viewShape) afterRotate(); else resize(); }
+viewShape = shapeOf();
+window.addEventListener('orientationchange', () => setTimeout(afterRotate, 0));
+window.addEventListener('resize', checkShape);   // also covers desktop windows and split screen
+try { if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => setTimeout(afterRotate, 0)); } catch (_) { /* old browsers */ }
+try { if (window.visualViewport) window.visualViewport.addEventListener('resize', checkShape); } catch (_) {}
+window.__ar.afterRotate = afterRotate;
 
 // ---------- main loop ----------
-let lastVideoTime = -1;
+let lastVideoTime = -1, lastFrameShape = '';
 function schedule() {
   if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(loop);
   else requestAnimationFrame(loop);
@@ -339,6 +357,9 @@ async function loop() {
   if (!video.requestVideoFrameCallback && video.currentTime === lastVideoTime) return;
   lastVideoTime = video.currentTime;
   const vw = video.videoWidth, vh = video.videoHeight;
+  // v55: the camera frame changed shape (phone rotated): boxes of the old frame are meaningless -> start clean
+  if (lastFrameShape && lastFrameShape !== vw + 'x' + vh) { tracker.tracks = []; try { clearFaceOverlays(); } catch (_) {} resize(); }
+  lastFrameShape = vw + 'x' + vh;
   const now = performance.now();
   const t0 = now;
   let res;
@@ -1025,7 +1046,7 @@ if ('serviceWorker' in navigator && !self.crossOriginIsolated) {
 // service worker announces itself; the page reloads by itself only when that cannot disturb anyone
 // (hidden, or just opened before the camera runs), otherwise it shows a small banner and reloads
 // the next time the app comes back to the foreground. Never during enrollment or while typing.
-const APP_VERSION = 'v54';   // keep in sync with CACHE in sw.js
+const APP_VERSION = 'v55';   // keep in sync with CACHE in sw.js
 
 // v40: decorative avatar images are webp, with a PNG fallback if the file fails to load
 document.querySelectorAll('img[data-png]').forEach((img) => {
@@ -2487,7 +2508,7 @@ function renderAch() {
 }
 
 // help sheet
-const HELP_CATS = ['photo', 'account', 'names', 'greet', 'events', 'invite', 'privacy', 'report', 'ach', 'filt', 'lang', 'install', 'safety', 'emergency', 'waiting', 'a11y', 'near', 'bday', 'tutorial'];
+const HELP_CATS = ['photo', 'account', 'names', 'greet', 'events', 'invite', 'privacy', 'report', 'ach', 'filt', 'lang', 'install', 'safety', 'emergency', 'waiting', 'a11y', 'near', 'bday', 'rotate', 'tutorial'];
 // v53: a help section disappears when its feature is switched off by the administrator
 const HELP_FLAG = { near: 'nearby', bday: 'birthdays', filt: 'filters', ach: 'achievements', safety: 'safety', emergency: 'emergency', waiting: 'waiting', greet: 'pings', tutorial: 'tutorials', events: 'events' };
 const HELP_FAQ = ['see', 'phone', 'cam', 'del', 'greet', 'lost', 'update'];

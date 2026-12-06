@@ -548,3 +548,78 @@ body.a11y-contrast .bday-card{background:#111;border:2px solid #fff}
 #genAsk .card{text-align:left;background:#12233a;border-radius:18px;margin:12px;max-width:440px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #genAsk h2{margin:0 0 10px;font-size:21px}
 #genAsk .cs-row{margin-top:10px}
+
+/* ---------- v55: the phone can be turned sideways — everything re-flows, nothing is locked to portrait ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* iOS must not enlarge the text when it turns */
+/* every full-screen sheet scrolls when it is taller than the screen, and a card is centred only when it fits */
+.sheet{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet.center:not(#gate){padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.sheet.center>.card,.sheet.center>.cs-card,.sheet.center>div{margin-top:auto;margin-bottom:auto}
+.panel.bottom{max-height:calc(100dvh - env(safe-area-inset-top) - 8px)}
+@media (orientation:landscape) and (max-height:520px){
+  /* camera screen */
+  #topbar{padding-top:calc(env(safe-area-inset-top) + 6px);padding-bottom:4px}
+  .pill{padding:7px 12px}
+  .status{max-width:40vw}
+  .hint{bottom:calc(env(safe-area-inset-bottom) + 88px);max-width:60vw}
+  .fab{padding:11px 16px;font-size:16px;bottom:calc(env(safe-area-inset-bottom) + 14px)}
+  .shutter{bottom:calc(env(safe-area-inset-bottom) + 10px);width:58px;height:58px;margin-left:-29px}
+  .near-badge{bottom:calc(env(safe-area-inset-bottom) + 18px)}
+  .toast{bottom:calc(env(safe-area-inset-bottom) + 80px)}
+  #iosHint{bottom:calc(env(safe-area-inset-bottom) + 76px);max-width:70vw}
+  #shotSave{bottom:calc(env(safe-area-inset-bottom) + 130px)}
+  .bday-card{bottom:calc(env(safe-area-inset-bottom, 0px) + 80px);max-width:min(70vw,440px);padding:9px 16px 9px 12px}
+  .bday-ico{font-size:28px}
+  .bday-txt{font-size:clamp(15px,2.6vw,18px)}
+  .ach-toast{bottom:calc(env(safe-area-inset-bottom) + 76px);max-width:min(70vw,420px);padding:9px 14px}
+  #meetCard.meet-note{top:calc(env(safe-area-inset-top, 0px) + 46px);width:min(70vw,460px);max-width:min(70vw,460px)}
+  #meetCard .meet-note-title{font-size:clamp(17px,2.8vw,21px)}
+  #pingCards{top:calc(env(safe-area-inset-top) + 46px)}
+  /* start screen: picture on the left, text and button on the right */
+  #start .card{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);column-gap:22px;align-items:center;text-align:left;max-width:min(720px,100%);width:100%;padding:12px 20px}
+  #start .card>*{grid-column:2}
+  #start .card>.start-art{grid-column:1;grid-row:1/9;height:min(62dvh,200px);max-width:100%;margin:0 auto;align-self:center}
+  #start .card h1{font-size:24px;margin:0 0 6px}
+  #start .card .big{margin-top:4px}
+  #startLook,#startSignIn{margin-left:0;margin-right:0}
+  .card{padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
+  /* first-run / sign-in */
+  .wel-card{max-width:760px;padding-top:4px;padding-bottom:8px}
+  .wel-top{min-height:46px}
+  #setup .wel-foot{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+  #setup .wel-foot .wel-dots{flex:1 0 100%;margin:0}
+  #setup .wel-foot .big,#setup .wel-foot .wel-later{flex:1 1 0;min-height:46px;width:auto;padding:8px 14px;font-size:16px}
+  #suObjs{grid-template-columns:repeat(6,1fr);gap:6px}
+  #suObjs button{min-height:78px}
+  #setup .wstep h2{font-size:21px;margin-bottom:6px}
+  #setup .wel-lead{font-size:16px;margin-bottom:6px}
+  .gate-card{max-width:640px;display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);column-gap:20px;align-items:center;text-align:left;padding:10px 18px}
+  .gate-card>*{grid-column:2}
+  .gate-card>.gate-art{grid-column:1;grid-row:1/12;height:min(58dvh,170px);max-width:100%;margin:0 auto}
+  .gate-card h1{font-size:24px}
+  .gate-lead{font-size:16px;margin:2px 0 6px}
+  /* adding a person: panel on the right, face oval in the free space on the left */
+  :root{--enP:min(46vw,420px)}
+  #enroll:not(.capturing){left:auto;right:0;width:var(--enP);top:0;bottom:0;max-height:none;border-radius:18px 0 0 18px;padding-top:calc(env(safe-area-inset-top) + 10px)}
+  #enroll.capturing{left:auto;right:calc(env(safe-area-inset-right) + 8px);width:min(44vw,380px);bottom:calc(env(safe-area-inset-bottom) + 8px)}
+  #enOval{top:50%;left:calc((100vw - var(--enP)) / 2);transform:translate(-50%,-50%);height:min(82dvh,380px)}
+  #enroll .en-guide{margin-bottom:6px}
+  #enroll .row.wrap>button,#enroll .row.wrap>.btn{flex:1 1 40%;justify-content:center;white-space:normal;text-align:center}
+  #enroll #enAuto{flex-basis:100%}
+  /* settings, help and other full pages */
+  .panel.full{padding-top:calc(env(safe-area-inset-top) + 6px);padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+  .set-body{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+  #people .set-head{min-height:46px}
+  .set-back{min-height:44px;padding:8px 14px}
+  .look-prev-wrap{position:static}
+  #lookPrev{height:min(180px,48dvh)}
+  #helpSheet .help-body{max-width:760px;margin:0 auto;width:100%}
+  .sheet.center>.card{max-width:min(560px,100%)}
+  #nearAsk .card,#bdayAsk .card,#genAsk .card{margin:8px auto;padding:14px 18px}
+  #consentSheet .card,#delSheet .card,#askSheet .card,#waitSheet .card,#metSheet .card{padding-top:12px}
+  .gender-btns button{min-height:44px}
+  #memImg{max-height:60dvh}
+}
+@media (orientation:landscape) and (max-height:520px) and (min-width:700px){
+  #enroll:not(.capturing) .row.wrap{flex-wrap:wrap}
+}

@@ -2,7 +2,7 @@
 
 [English below](#english)
 
-**Έκδοση εφαρμογής:** v54 · **Άνοιγμα:** https://sidiropoulosag.github.io/ar-names/
+**Έκδοση εφαρμογής:** v55 · **Άνοιγμα:** https://sidiropoulosag.github.io/ar-names/
 
 Το **Noera** είναι εφαρμογή στο κινητό (PWA) που ανοίγει την κάμερα και, όταν αναγνωρίσει κάποιον που έχει καταχωριστεί, δείχνει το **όνομά του με τρισδιάστατα γράμματα** πάνω από το κεφάλι του — και μπορεί να δείχνει μήνυμα, αστείο 3D αντικείμενο ή φίλτρο. Δουλεύει για **πολλά πρόσωπα μαζί** στην οθόνη (έως 12).
 
@@ -203,6 +203,8 @@
 
 Από την **v25** και μετά ο κώδικας της εφαρμογής φορτώνεται **network-first**: στο **πρώτο άνοιγμα** μετά από δημοσίευση παίρνεις τη νέα έκδοση (χωρίς διπλό άνοιγμα). Αν η σελίδα μείνει ανοιχτή ενώ βγαίνει νέα έκδοση, γίνεται ήσυχη ανανέωση όταν δεν σε διακόπτει (ή εμφανίζεται μικρή μπάρα «Νέα έκδοση»). **Offline** χρησιμοποιείται η τελευταία έκδοση που έχει αποθηκευτεί στην προσωρινή μνήμη (service worker).
 
+**v55:** η εφαρμογή δουλεύει και **στα πλάγια**. Δεν υπάρχει πια κλείδωμα στην κατακόρυφη θέση (το `orientation` του manifest είναι `any`): όταν γυρίσεις το κινητό, η κάμερα γεμίζει την οθόνη χωρίς παραμόρφωση, τα ονόματα, τα φίλτρα, τα 3D αντικείμενα και οι χαιρετισμοί μένουν πάνω στα σωστά πρόσωπα (μπροστινή και πίσω κάμερα) και όλα τα κουμπιά (👥, 📍, 🔄, στιγμιότυπο, «Νέο άτομο»), οι κάρτες (γενέθλια, «Γνωριστήκατε»), τα παράθυρα, οι Ρυθμίσεις και τα πρώτα βήματα τακτοποιούνται σε οριζόντια διάταξη, με σεβασμό στην εγκοπή (safe-area) στο πλάι. Όταν γυρίζει η οθόνη, τα παλιά ονόματα/emoji σβήνονται και ξαναστήνονται (ίδιος καθαρισμός με την v52). Η αναγνώριση (όρια 0.50 / 0.08 / 2 καρέ) και ο server δεν άλλαξαν. Χρειάζεται ενεργή αυτόματη περιστροφή στο κινητό· αν είχες εγκαταστήσει την εφαρμογή στην αρχική οθόνη πριν την v55, κλείσε την και άνοιξέ την ξανά μία φορά.
+
 **v54:** προαιρετική επιλογή φύλου στο προφίλ («Άντρας», «Γυναίκα», «Δεν θέλω να πω»), ώστε τα ελληνικά κείμενα να λένε σωστά «ο Νίκος» / «η Μαρία» αντί για «του/της». Ρωτιέται στην πρώτη καταχώριση· οι υπάρχοντες χρήστες μία φορά, ήπια, με «Όχι τώρα»· αλλάζει όποτε θες από Ρυθμίσεις → Το προφίλ μου. Δεν εμφανίζεται ως ετικέτα σε κανέναν άλλον, μόνο για τη γραμματική (και στα αγγλικά/γαλλικά/γερμανικά: he/she/they, il/elle, er/sie). Τα γενέθλια γράφουν π.χ. «Σήμερα έχει γενέθλια ο Νίκος!». Απαιτεί server 0.12.1.
 
 **v53:** δύο νέα (απαιτούν server 0.12.0). **(1) Διακόπτες λειτουργιών:** ο διαχειριστής ανοίγει/κλείνει προαιρετικές λειτουργίες για όλους από τον Πίνακα ελέγχου (κινητό ή PC), χωρίς νέα έκδοση: κοντινά μέλη, γενέθλια, φίλτρα, 3D αντικείμενα, στυλ γραμμάτων, χαιρετισμοί, μηνύματα που περιμένουν, ήχος, κάρτα «Γνωριστήκατε», επιτεύγματα, εκδηλώσεις, οδηγοί, φωτογραφία οθόνης, ειδοποιήσεις εξαφάνισης, κάρτα έκτακτης ανάγκης. Η εφαρμογή τους διαβάζει στην εκκίνηση, κάθε 5 λεπτά και όταν ξαναγυρίσει στην οθόνη· κρύβει ό,τι έχει κλείσει και σταματά τις σχετικές κλήσεις δικτύου (π.χ. δεν στέλνεται τοποθεσία όταν τα «Κοντινά» είναι κλειστά). Όλα είναι ανοιχτά από προεπιλογή· η αναγνώριση και τα ονόματα δεν κλείνουν ποτέ. Νέο αρχείο `js/features.js`. **(2) Γενέθλια (προαιρετικά):** Ρυθμίσεις → Γενέθλια: ημέρα και μήνας (όχι χρονιά) και διακόπτης «Μοιράζομαι τα γενέθλιά μου» — κλειστά και κενά από προεπιλογή, διαγράφονται όποτε θες. Μία φορά ρωτάει ήπια (μετά την ερώτηση για τα κοντινά, ποτέ την ίδια στιγμή), με «Όχι τώρα». Όταν αναγνωρίσεις μέλος που έχει γενέθλια σήμερα και το μοιράζεται, εμφανίζεται **κάτω στην οθόνη** (όχι πάνω από το κεφάλι) μια κάρτα με λίγο κομφετί «Σήμερα είναι τα γενέθλια του/της …!» — μία φορά τη μέρα για κάθε άτομο· και μία ήσυχη κάρτα όταν ανοίγεις την εφαρμογή με όσους γιορτάζουν σήμερα. Ο server δεν στέλνει ποτέ ημερομηνία σε άλλους, μόνο «σήμερα έχει γενέθλια». Νέο αρχείο `js/birthday.js`.
@@ -289,7 +291,7 @@
 <a id="english"></a>
 # Noera — 3D name labels above recognised faces
 
-**App version:** v54 · **Open:** https://sidiropoulosag.github.io/ar-names/
+**App version:** v55 · **Open:** https://sidiropoulosag.github.io/ar-names/
 
 **Noera** is a phone PWA: point the camera at people who enrolled, and their **name appears as 3D lettering** above their head (optional message, 3D object, or funny filter). Up to **12 faces** at once.
 
@@ -482,6 +484,8 @@ The family administrator runs the server (the `ar-names-pc` package, version **0
 ## Updates
 
 From **v25** onward, app code is **network-first**: you get a new published version on the **first open** (no double open). If the page stays open during a publish, it reloads when safe or shows a small update bar. **Offline** uses the last cached version.
+
+**v55:** the app now works **sideways**. The portrait lock is gone (the manifest `orientation` is `any`): when you turn the phone, the camera fills the screen without stretching, names, filters, 3D objects and greetings stay on the right faces (front and back camera), and all buttons (👥, 📍, 🔄, screenshot, “New person”), cards (birthday, “You met”), dialogs, Settings and the first-run screens re-arrange for landscape, respecting the side notch (safe area). On rotation, old names/emojis are cleared and rebuilt (same cleanup as v52). Recognition (0.50 / 0.08 / 2-frame) and the server are unchanged. It needs the phone’s auto-rotate to be on; if you installed the app on the home screen before v55, close it and open it once again.
 
 **v54:** optional gender on the profile (“Man”, “Woman”, “Prefer not to say”), so texts can use the right words instead of “his/her”. Asked when you first create a profile; existing users are asked once, gently, with “Not now”; you can change it anytime in Settings → My profile. It is never shown to others as a label, only used for grammar (he/she/they, il/elle, er/sie, and in Greek «ο Νίκος» / «η Μαρία»). Birthday cards now say e.g. “Today is his birthday: Nikos!”. Needs server 0.12.1.
 
